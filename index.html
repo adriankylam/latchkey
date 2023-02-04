@@ -5,36 +5,12 @@
 	<!-- 
 		@license MIT
 		@version 1.0.0
-		@author - Yuthan K - https://github.com/iamyuthan/2FA-Solver
+		@inspired from - Yuthan K - https://github.com/iamyuthan/2FA-Solver
 		@inspired from - Nuintun - https://github.com/nuintun/qrcode/
 		@inspired from - Russau - http://jsfiddle.net/russau/ch8PK/
 	-->
-	
-	<!-- 
-	MIT License
-
-	Copyright (c) 2021 Yuthan K
-
-	Permission is hereby granted, free of charge, to any person obtaining a copy
-	of this software and associated documentation files (the "Software"), to deal
-	in the Software without restriction, including without limitation the rights
-	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-	copies of the Software, and to permit persons to whom the Software is
-	furnished to do so, subject to the following conditions:
-
-	The above copyright notice and this permission notice shall be included in all
-	copies or substantial portions of the Software.
-
-	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-	SOFTWARE.
-	-->
   
-    <title>2FA Solver</title>
+    <title>2FA Toolkit</title>
     <meta charset="UTF-8" />
     <link rel="stylesheet" type="text/css" href="configs/default.css" />
     <link rel="shortcut icon" type="image/x-icon" href="configs/favicon.ico" />
@@ -55,7 +31,7 @@
       <ul class="content clearfix">
         <li class="encode selected">
           <p><label>QR code content：</label></p>
-          <div><textarea id="encode-text" style="background:#ccf2ff">Inspired from Nuintun and Russau! Developed by Yuthan K.</textarea></div>
+          <div><textarea id="encode-text" style="background:#ccf2ff">otpauth://totp/Replace_with_Label?secret=Replace_with_Secret&issuer=AWS</textarea></div>
           <p>
             <label>Error correction level：</label>
             <select id="encode-eclevel" style="background:#ccf2ff">
@@ -95,17 +71,6 @@
             <button id="decode-btn" style="background:#ffcc66"><b>Decode</b></button>
           </p>
           <p id="decode-text" class="hide"><b>The decoded value is：</b><br /><br /><b><textarea readonly class="text4style" style="background:#00ff00"></textarea></b></p>
-		<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1538016608552548"
-	     crossorigin="anonymous"></script>
-	<ins class="adsbygoogle"
-	     style="display:block; text-align:center;"
-	     data-ad-layout="in-article"
-	     data-ad-format="fluid"
-	     data-ad-client="ca-pub-1538016608552548"
-	     data-ad-slot="5910747788"></ins>
-	<script>
-	     (adsbygoogle = window.adsbygoogle || []).push({});
-	</script>
         </li>
 		<li class="retrieve">
            
@@ -135,17 +100,6 @@
                         <label>HMAC(secret, time)</label>
                         <div class="input" id='hmac'></div></br>
                     </div>
-                    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1538016608552548"
-			     crossorigin="anonymous"></script>
-			<ins class="adsbygoogle"
-			     style="display:block; text-align:center;"
-			     data-ad-layout="in-article"
-			     data-ad-format="fluid"
-			     data-ad-client="ca-pub-1538016608552548"
-			     data-ad-slot="3578429611"></ins>
-			<script>
-			     (adsbygoogle = window.adsbygoogle || []).push({});
-			</script>
         </li>
 </ul></br>
 	<a href="https://iamyuthan.github.io/2FA-Solver/#user-guide" target="_blank"><button type="button" style="background-color:green; color:white" class="blink">
@@ -154,18 +108,7 @@
     <p><u>Author:</u> <b>Yuthan K</b> </br>
 	<a href="https://github.com/iamyuthan/" target="_blank">GitHub</a> | <a href="https://linkedin.com/in/iamyuthan" target="_blank">LinkedIn</a></p>
 	</div>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1538016608552548"
-     crossorigin="anonymous"></script>
 <!-- 2fa-bottom-banner -->
-<ins class="adsbygoogle"
-     style="display:block"
-     data-ad-client="ca-pub-1538016608552548"
-     data-ad-slot="9902480606"
-     data-ad-format="auto"
-     data-full-width-responsive="true"></ins>
-<script>
-     (adsbygoogle = window.adsbygoogle || []).push({});
-</script>
 <script>
         const blink = document.querySelectorAll(".blink");
 		[].forEach.call(blink, (e)=>{
