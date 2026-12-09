@@ -1,28 +1,49 @@
 # Cloudflare Workers static assets headers. Not served as a file.
+#
+# Each tool has its own Content Security Policy. When several rules match a
+# path, Cloudflare joins their headers, and two CSPs both apply (the stricter
+# one wins), so no CSP is set under /* and each folder gets exactly one.
+#   /2fa/       connect-src 'none': nothing typed into the page can leave it.
+#   /passwords/ connect-src 'self' plus api.pwnedpasswords.com, only for the
+#               breach check (5 characters of a SHA-1 hash) and word lists.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(self), microphone=(), geolocation=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000
 
-# The page itself must always be revalidated so new asset versions are picked up.
-/
-  Cache-Control: no-cache
-/index.html
+/2fa/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+/passwords/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# The service worker only fetches this site's own files.
+/sw.js
+  Content-Security-Policy: default-src 'none'; connect-src 'self'
   Cache-Control: no-cache
 
-# Asset names carry their version, so they can be cached forever.
-/css/*
+# Pages must always be revalidated so new asset versions are picked up.
+/2fa/
+  Cache-Control: no-cache
+/passwords/
+  Cache-Control: no-cache
+
+# These paths only hold files with a version in their path, so they can be
+# cached for a year. Word lists (passwords/data/) keep the default.
+/2fa/css/*
   Cache-Control: public, max-age=31536000, immutable
-/js/*
+/2fa/js/*
   Cache-Control: public, max-age=31536000, immutable
-/img/*
+/2fa/vendor/*
   Cache-Control: public, max-age=31536000, immutable
-/icons/*
-  Cache-Control: public, max-age=31536000, immutable
-/vendor/*
+/passwords/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /shared/*
+  Cache-Control: public, max-age=31536000, immutable
+/common/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
   Cache-Control: public, max-age=31536000, immutable

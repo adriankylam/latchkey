@@ -1,73 +1,92 @@
-# 2FA Toolkit
+<p align="center"><img src="public/icons/icon.v3.svg" width="72" alt=""></p>
 
-Generate two-factor codes, read authenticator QR codes, and create new ones. Everything runs in your browser: secrets are never sent anywhere or saved.
+<h1 align="center">Latchkey</h1>
 
-Plain HTML, CSS and JavaScript. No build step, no frameworks, no network requests.
+<p align="center">Make and check passwords, and generate 2FA codes. Everything runs in your browser.</p>
+
+Latchkey combines two earlier apps, **PassCheck** and **2FA Toolkit**, under one name and one install. Plain HTML, CSS and JavaScript, with no build step, no frameworks and no analytics.
+
+## Two tools, two pages
+
+| Page | Tabs | Network |
+| --- | --- | --- |
+| `/passwords/` | Generate, Check, Privacy | This site, plus `api.pwnedpasswords.com` for the optional breach check |
+| `/2fa/` | Code, Scan, Create, Self-test | **None.** `connect-src 'none'` |
+
+They are separate pages, not tabs on one page, so each keeps its own Content Security Policy. The 2FA page still can't contact any server, even though the Passwords page may talk to Have I Been Pwned. The header switch (or <kbd>S</kbd>) moves between them. `/` opens Passwords.
 
 ## Features
 
-- **Code**: live TOTP codes with a countdown, or HOTP codes with a counter. Paste a secret (spaces, dashes, lowercase and `=` padding are fine) or a whole `otpauth://` link, which also sets digits, period and algorithm. Invalid secrets are rejected with a clear message instead of producing a wrong code.
-- **Scan**: read a QR code from an image file, a pasted screenshot, a dropped file, or your camera.
-- **Create**: build an `otpauth://` link and QR code for a new or existing secret, generate a random 160-bit secret, copy the link or download a PNG. There is also an "Any text" mode for ordinary QR codes.
-- **Self-test**: checks the generator against all RFC 4226 (HOTP) and RFC 6238 (TOTP with SHA-1, SHA-256 and SHA-512) test vectors in your browser.
-- Light, dark and system themes, and a mobile layout.
+**Passwords** (formerly PassCheck)
+- **Passwords** with a 4 to 128 length slider, character-type toggles, an editable symbol set, and options to avoid look-alikes, use every type, start with a letter, or avoid repeated neighbours.
+- **Passphrases** from the EFF large word list, with a **Diceware mode** for real dice rolls.
+- **Templates** such as `Cvcvcvc-99-cvcvcvC`, and **bulk generation** of up to 1,000 as `.txt` or `.csv`.
+- **Strength estimate in the style of zxcvbn** with a highlighted breakdown, crack times for five attack scenarios, and a **policy checker** (NIST SP 800-63B-4, PCI DSS 4.0, classic complexity or your own rules).
+- **Breach check** with Have I Been Pwned. Only the first 5 characters of the password's SHA-1 hash are sent ([k-anonymity](https://haveibeenpwned.com/API/v3#SearchingPwnedPasswordsByRange)), with padding, and the match is done locally. A "What was sent?" panel shows the exact request.
+
+**2FA** (formerly 2FA Toolkit)
+- **Code**: live TOTP codes with a countdown, or HOTP codes with a counter, from a secret or a whole `otpauth://` link.
+- **Scan**: read a QR code from an image, a pasted screenshot, a dropped file or your camera.
+- **Create**: build an `otpauth://` link and QR code, generate a random 160-bit secret, copy the link or download a PNG. Also makes ordinary QR codes.
+- **Self-test**: checks the generator against every RFC 4226 and RFC 6238 test vector in your browser.
+
+**Both**
+- Work offline as one installable app (only the breach check needs a connection).
+- Light, dark and system themes, and keyboard shortcuts (press <kbd>?</kbd>).
 
 ## Privacy
 
-- Codes are computed with the browser's built-in Web Crypto API.
-- A Content Security Policy blocks every network connection, so nothing typed into the page can leave it.
-- Nothing is stored except your theme choice.
-- Secret fields turn off spellcheck and autofill, so cloud spellcheckers never see them.
+- Nothing you type is stored. Only settings (theme, generator options, policy choice) are saved in `localStorage`.
+- No cookies, analytics, third-party scripts, styles or fonts.
+- 2FA secrets are computed with the browser's Web Crypto API and can't leave the page. Spellcheck and autofill are off on secret fields.
 
-## Use offline
+## Running it
 
-Download or clone the repository and open `public/index.html`. It works from a local file.
+```sh
+python3 -m http.server 8080 -d public   # then open http://localhost:8080/passwords/
+```
+
+or `npx wrangler dev`, which also applies `_headers` and `_redirects`. The 2FA page also works straight from disk: open `public/2fa/index.html`.
 
 ## Files
 
 ```
-wrangler.jsonc                 Cloudflare Workers config (static assets only)
-public/index.html
-public/_headers                security and cache headers for Cloudflare
-public/css/app.<version>.css
-public/js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
-public/js/app.<version>.js     user interface
-public/shared/                 site bar, ? shortcuts dialog, theme toggle and colours shared by Adrian's mini-apps,
-                               copied from github.com/adriankylam/mini-apps-shared (don't edit here)
-public/img/icon.<version>.svg  in-page logo (Material Design Icons)
-public/icons/                  favicons: the adrianlam.com dog with the 2FA badge
-public/vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
+wrangler.jsonc                    Cloudflare Workers config (static assets only, no Worker script)
+public/_headers                   per-page CSPs and cache rules
+public/_redirects                 / → /passwords/
+public/sw.js                      offline cache for both pages
+public/manifest.webmanifest
+public/passwords/index.html
+public/passwords/assets/<version>/  Passwords code and styles (strength.js, hibp.js, policy.js, …)
+public/passwords/data/            word lists (see data/SOURCES.md)
+public/2fa/index.html
+public/2fa/js/otp.<version>.js    OTP, base32 and otpauth logic, plus RFC test vectors
+public/2fa/js/app.<version>.js    2FA user interface
+public/2fa/css/app.<version>.css
+public/2fa/vendor/qrcode-4.0.0.js QR encoder and decoder by nuintun (MIT), loaded only when needed
+public/common/latchkey.<version>.*  header brand, Passwords/2FA switch, S shortcut, service worker registration
+public/shared/                    site bar, ? dialog, theme toggle and colours shared by Adrian's mini-apps,
+                                  copied from github.com/adriankylam/mini-apps-shared (don't edit here)
+public/icons/                     the adrianlam.com dog with the Latchkey key badge
+tests/logic.test.mjs              unit tests for the Passwords logic
 ```
 
-Asset file names include the version so browsers and CDNs never serve a stale copy after an update. When you change a file, bump its version in the file name and in `index.html`. `_headers` caches versioned assets for a year and makes browsers recheck `index.html` on every visit.
+## Releasing a change
 
-## Deploy to Cloudflare Workers
+Every CSS and JS file has a version in its path, and those paths are cached for a year and served from the service worker's cache, so a changed file needs a new path. Copy or rename it (for example `passwords/assets/2.3.1/`), update the references in the page, `sw.js` and `tests/logic.test.mjs`, and bump `VERSION` in `sw.js`. Pages and word lists are fetched network-first, so they update on the next visit.
 
-The site is a static-assets-only Worker. There is no build step and no Worker script.
+## Deploy
 
-**From the Cloudflare dashboard (deploys on every push to `main`):**
-
-1. Go to **Workers & Pages** → **Create** → **Import a repository**.
-2. Connect GitHub if asked, and give Cloudflare access to `2fa-toolkit`.
-3. Leave the build command empty. Keep the deploy command as `npx wrangler deploy`.
-4. Click **Deploy**. The site appears at `https://2fa-toolkit.<your-subdomain>.workers.dev`.
-5. Optional: under the Worker's **Settings** → **Domains & Routes**, add a custom domain.
-
-**From your computer:**
-
-```sh
-npx wrangler login
-npx wrangler deploy
-```
-
-To preview locally first, run `npx wrangler dev` and open the URL it prints.
-
-After deploying, open the **Self-test** tab to confirm that all 28 test vectors pass.
-
-## Credits
-
-Originally based on [2FA-Solver](https://github.com/iamyuthan/2FA-Solver) by Yuthan K (MIT). QR code library by [nuintun](https://github.com/nuintun/qrcode) (MIT). Icon: `two-factor-authentication` from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).
+A static-assets-only Worker, deployed by Workers Builds on every push to `main` (build command empty, deploy command `npx wrangler deploy`). Workers Builds doesn't build PR branches, so check a branch with `npx wrangler deploy --dry-run`. The Worker is still named `2fa-toolkit`; rename it in the dashboard and in `wrangler.jsonc` together.
 
 ## Tests on every push
 
-`.github/workflows/test.yml` runs on every push: the app's own tests, if it has any, then `.github/smoke.mjs`, which opens the page in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. To run it locally: `npm install --no-save playwright-core` and `node .github/smoke.mjs <static folder>` (set `CHROME_PATH` if Chrome isn't in the usual place).
+`.github/workflows/test.yml` runs the unit tests (`npm test`), then `.github/smoke.mjs`, which opens both pages in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. `.github/smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin, and checks the <kbd>S</kbd> switch. Locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/` (set `CHROME_PATH` if Chrome isn't in the usual place).
+
+## Credits
+
+2FA was originally based on [2FA-Solver](https://github.com/iamyuthan/2FA-Solver) by Yuthan K (MIT). QR code library by [nuintun](https://github.com/nuintun/qrcode) (MIT). The strength estimator is an independent implementation of the approach in [zxcvbn](https://github.com/dropbox/zxcvbn) by Dan Wheeler (MIT). Word list sources and licenses are in [public/passwords/data/SOURCES.md](public/passwords/data/SOURCES.md). Breach data comes from [Have I Been Pwned](https://haveibeenpwned.com/Passwords) (CC BY 4.0).
+
+## License
+
+MIT

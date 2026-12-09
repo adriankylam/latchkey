@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Generate strong passwords and passphrases, check how guessable a password is, and see if it appeared in a data breach. Everything runs in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <title>Latchkey: password generator and strength check</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
+  <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
+  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
+  <script src="../shared/mini.1.1.0.js" data-legacy-key="passcheck:settings"></script>
+  <link rel="stylesheet" href="assets/2.3.0/style.css">
+  <link rel="stylesheet" href="../common/latchkey.1.0.0.css">
+  <script src="../common/latchkey.1.0.0.js"></script>
+  <script src="assets/2.3.0/load-check.js"></script>
+  <script type="module" src="assets/2.3.0/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="load-error" class="load-error" role="alert" hidden>Latchkey didn’t finish loading, so the buttons won’t work. Try a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac).</div>
+
+  <div class="mini-bar">
+    <nav class="mini-crumbs" aria-label="Site">
+      <a class="mini-home" href="https://adrianlam.com/"><span class="mini-mark" aria-hidden="true"></span>adrianlam.com</a>
+      <span class="mini-sep" aria-hidden="true">/</span>
+      <span class="mini-app">Latchkey</span>
+    </nav>
+    <div class="mini-tools">
+      <button class="mini-keys" type="button" data-mini-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+      <button class="mini-theme" type="button" data-mini-theme data-mode="system" aria-label="Theme: System" title="Theme">
+        <svg data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="mini-fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>
+        <svg data-icon="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+        <svg data-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <span class="mini-theme-label">System</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="top">
+    <h1 class="brand lk-brand"><a href="../passwords/"><img src="../common/latchkey.1.0.0.svg" alt="" width="28" height="28"><span>Latchkey</span></a></h1>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-generate" aria-controls="panel-generate" aria-selected="true">Generate</button>
+      <button role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1">Check</button>
+      <button role="tab" id="tab-privacy" aria-controls="panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>
+    </nav>
+    <nav class="lk-switch" aria-label="Tools">
+      <a href="../passwords/" aria-current="page">Passwords</a>
+      <a href="../2fa/">2FA</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ================= Generate ================= -->
+    <section id="panel-generate" role="tabpanel" aria-labelledby="tab-generate">
+      <div class="seg" role="radiogroup" aria-label="Generator type" id="gen-mode">
+        <button role="radio" aria-checked="true" data-mode="password">Password</button>
+        <button role="radio" aria-checked="false" data-mode="passphrase">Passphrase</button>
+        <button role="radio" aria-checked="false" data-mode="template">Template</button>
+      </div>
+
+      <div class="card output-card">
+        <output id="gen-output" class="gen-output" aria-live="polite" aria-label="Generated password"></output>
+        <div id="gen-dice" class="gen-dice" hidden></div>
+        <div class="output-foot">
+          <div class="entropy">
+            <div class="meter" aria-hidden="true"><span id="gen-meter"></span></div>
+            <span id="gen-entropy" class="muted"></span>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="gen-check" type="button" title="Open in the checker">Check it</button>
+            <button class="btn" id="gen-again" type="button" title="Generate again (N)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg> New
+            </button>
+            <button class="btn primary" id="gen-copy" type="button" title="Copy (C)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg> <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <p id="gen-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <!-- Password options -->
+      <div class="card opts" data-for="password">
+        <div class="field">
+          <div class="field-head"><label for="pw-length">Length</label><input id="pw-length-num" class="num" type="number" min="4" max="128" aria-label="Length"></div>
+          <input id="pw-length" type="range" min="4" max="128">
+        </div>
+        <fieldset class="chips">
+          <legend>Characters</legend>
+          <label class="chip"><input type="checkbox" id="pw-lower"><span>a–z</span></label>
+          <label class="chip"><input type="checkbox" id="pw-upper"><span>A–Z</span></label>
+          <label class="chip"><input type="checkbox" id="pw-digits"><span>0–9</span></label>
+          <label class="chip"><input type="checkbox" id="pw-symbols"><span>!@#</span></label>
+        </fieldset>
+        <div class="field">
+          <label for="pw-symbolset">Allowed symbols</label>
+          <input id="pw-symbolset" type="text" class="mono" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <p class="hint">For sites with picky rules, keep only the symbols they accept (for example <code>-_</code>).</p>
+        </div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="pw-similar"><span></span>Avoid look-alikes <small>(I l 1 | O 0 o)</small></label>
+          <label class="switch"><input type="checkbox" id="pw-each"><span></span>Use every selected type</label>
+          <label class="switch"><input type="checkbox" id="pw-start"><span></span>Start with a letter</label>
+          <label class="switch"><input type="checkbox" id="pw-norepeat"><span></span>No repeated neighbours</label>
+        </div>
+      </div>
+
+      <!-- Passphrase options -->
+      <div class="card opts" data-for="passphrase" hidden>
+        <div class="field">
+          <div class="field-head"><label for="pp-words">Words</label><input id="pp-words-num" class="num" type="number" min="3" max="12" aria-label="Words"></div>
+          <input id="pp-words" type="range" min="3" max="12">
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="pp-sep">Separator</label>
+            <select id="pp-sep">
+              <option value="-">Hyphen  -</option>
+              <option value=" ">Space</option>
+              <option value=".">Period  .</option>
+              <option value="_">Underscore  _</option>
+              <option value="">None</option>
+              <option value="digit">Random digit</option>
+              <option value="symbol">Random symbol</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pp-cap">Capitals</label>
+            <select id="pp-cap">
+              <option value="none">None</option>
+              <option value="each">Each Word</option>
+              <option value="one">One random word</option>
+            </select>
+          </div>
+        </div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="pp-num"><span></span>Add a digit to one word</label>
+          <label class="switch"><input type="checkbox" id="pp-dice-on"><span></span>Use my own dice</label>
+        </div>
+        <div id="pp-dice" class="dice-box" hidden>
+          <label for="pp-dice-input">Roll five dice per word and type the results, for example <code>43216 11563 …</code></label>
+          <textarea id="pp-dice-input" rows="3" class="mono" spellcheck="false" autocomplete="off" inputmode="numeric" placeholder="43216 11563 62514 35241 14652 55123"></textarea>
+          <p id="pp-dice-status" class="hint" aria-live="polite"></p>
+          <p class="hint">Rolling real dice means you don’t have to trust this browser’s random numbers. The words come from the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a>, which is stored in this app.</p>
+        </div>
+      </div>
+
+      <!-- Template options -->
+      <div class="card opts" data-for="template" hidden>
+        <div class="field">
+          <label for="tp-pattern">Template</label>
+          <input id="tp-pattern" type="text" class="mono" spellcheck="false" autocomplete="off" autocapitalize="off">
+        </div>
+        <div class="preset-row" id="tp-presets" aria-label="Template presets"></div>
+        <dl class="legend" id="tp-legend"></dl>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="tp-similar"><span></span>Avoid look-alikes</label>
+        </div>
+      </div>
+
+      <!-- Bulk -->
+      <details class="card bulk" id="bulk">
+        <summary>Generate many <span class="muted">with the settings above</span></summary>
+        <div class="bulk-body">
+          <div class="bulk-bar">
+            <label for="bulk-count">How many</label>
+            <input id="bulk-count" class="num" type="number" min="1" max="1000" value="20">
+            <button class="btn" id="bulk-go" type="button">Generate</button>
+            <span class="spacer"></span>
+            <button class="btn" id="bulk-copy" type="button" disabled>Copy all</button>
+            <button class="btn" id="bulk-txt" type="button" disabled>.txt</button>
+            <button class="btn" id="bulk-csv" type="button" disabled>.csv</button>
+          </div>
+          <ol id="bulk-list" class="bulk-list mono" aria-label="Generated passwords"></ol>
+          <p class="hint">Files are created in your browser and saved straight to your device. Delete them when you’re done.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ================= Check ================= -->
+    <section id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <div class="card check-card">
+        <label for="ck-input" class="sr-only">Password to check</label>
+        <div class="pw-field">
+          <input id="ck-input" type="password" placeholder="Type or paste a password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="512">
+          <button class="icon-btn" id="ck-reveal" type="button" aria-label="Show password" aria-pressed="false" title="Show or hide">
+            <svg class="i-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="i-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+          <button class="icon-btn" id="ck-clear" type="button" aria-label="Clear" title="Clear">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+
+        <div id="ck-breakdown" class="breakdown" aria-label="How the password breaks down"></div>
+
+        <div class="score-row">
+          <div class="score-meter" id="ck-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="score-text"><strong id="ck-label">Start typing</strong> <span id="ck-guesses" class="muted"></span></div>
+        </div>
+        <div id="ck-feedback" class="feedback" aria-live="polite"></div>
+        <p id="ck-loading" class="hint" hidden>Loading word lists for the full analysis…</p>
+      </div>
+
+      <div class="card breach-card">
+        <div class="card-head">
+          <h2>Data breaches</h2>
+          <label class="switch small"><input type="checkbox" id="br-auto"><span></span>Check as I type</label>
+        </div>
+        <div id="br-status" class="breach-status" aria-live="polite"></div>
+        <div class="btn-row"><button class="btn" id="br-go" type="button">Check now</button></div>
+        <details id="br-privacy" class="privacy">
+          <summary>What was sent?</summary>
+          <div id="br-privacy-body"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Time to crack</h2><span class="muted small">if an attacker tries the likeliest guesses first</span></div>
+        <ul id="ck-scenarios" class="scenarios"></ul>
+      </div>
+
+      <div class="card policy-card">
+        <div class="card-head">
+          <h2>Policy</h2>
+          <select id="pol-preset" aria-label="Policy">
+            <option value="nist">NIST SP 800-63B-4</option>
+            <option value="nistMfa">NIST with MFA</option>
+            <option value="pci">PCI DSS 4.0</option>
+            <option value="classic">Classic complexity</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </div>
+        <p id="pol-blurb" class="hint"></p>
+        <div id="pol-custom" class="pol-custom" hidden>
+          <div class="grid3">
+            <div class="field"><label for="pol-min">Min length</label><input id="pol-min" class="num" type="number" min="0" max="256"></div>
+            <div class="field"><label for="pol-max">Max length <small>(0 = none)</small></label><input id="pol-max" class="num" type="number" min="0" max="512"></div>
+            <div class="field"><label for="pol-repeat">Max repeats <small>(0 = any)</small></label><input id="pol-repeat" class="num" type="number" min="0" max="20"></div>
+          </div>
+          <div class="toggles two">
+            <label class="switch"><input type="checkbox" id="pol-lower"><span></span>Require lowercase</label>
+            <label class="switch"><input type="checkbox" id="pol-upper"><span></span>Require uppercase</label>
+            <label class="switch"><input type="checkbox" id="pol-digit"><span></span>Require a number</label>
+            <label class="switch"><input type="checkbox" id="pol-symbol"><span></span>Require a symbol</label>
+            <label class="switch"><input type="checkbox" id="pol-alnum"><span></span>Letters and numbers</label>
+            <label class="switch"><input type="checkbox" id="pol-common"><span></span>Block common passwords</label>
+            <label class="switch"><input type="checkbox" id="pol-breached"><span></span>Block breached passwords</label>
+            <label class="switch"><input type="checkbox" id="pol-context"><span></span>Block personal words</label>
+          </div>
+          <div class="field">
+            <label for="pol-banned">Banned words <small>(comma separated)</small></label>
+            <input id="pol-banned" type="text" spellcheck="false" autocomplete="off" placeholder="company, product, season">
+          </div>
+        </div>
+        <div class="field">
+          <label for="ck-personal">Personal words <small>(your name, username, the site, pet… never saved)</small></label>
+          <input id="ck-personal" type="text" spellcheck="false" autocomplete="off" placeholder="jane, jane88, example.com">
+        </div>
+        <div id="pol-summary" class="pol-summary"></div>
+        <ul id="pol-rules" class="rules"></ul>
+      </div>
+    </section>
+
+    <!-- ================= Privacy ================= -->
+    <section id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden>
+      <div class="card prose">
+        <h2>Your passwords stay on this device</h2>
+        <ul class="facts">
+          <li><strong>Generated here.</strong> Passwords use your browser’s cryptographic random generator (<code>crypto.getRandomValues</code>), with rejection sampling so every character is equally likely.</li>
+          <li><strong>Analyzed here.</strong> The strength check runs entirely in this page against word lists bundled with the app.</li>
+          <li><strong>Only 5 characters of a hash leave.</strong> The breach check hashes the password with SHA-1 locally and sends just the first 5 characters of that hash to Have I Been Pwned. It gets back hundreds of possible matches (plus fake padding entries) and compares them here. Open “What was sent?” on the Check tab to see the exact request.</li>
+          <li><strong>Nothing else is contacted.</strong> A strict Content Security Policy blocks every other connection, including analytics, fonts and CDNs. No cookies are set.</li>
+          <li><strong>Nothing is saved.</strong> Only your settings (theme, generator options, policy choice) are stored in this browser. Passwords, personal words and results never are.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Settings</h2></div>
+        <div class="settings">
+          <div class="field row">
+            <label for="set-idle">Clear everything after inactivity</label>
+            <select id="set-idle">
+              <option value="0">Never</option>
+              <option value="30">30 seconds</option>
+              <option value="60">1 minute</option>
+              <option value="120">2 minutes</option>
+              <option value="300">5 minutes</option>
+            </select>
+          </div>
+          <div class="field row">
+            <label for="set-clip">Clear clipboard after copying</label>
+            <select id="set-clip">
+              <option value="0">Never</option>
+              <option value="20">20 seconds</option>
+              <option value="45">45 seconds</option>
+              <option value="90">90 seconds</option>
+            </select>
+          </div>
+          <div class="field row">
+            <label for="set-theme">Theme</label>
+            <select id="set-theme">
+              <option value="system">Match system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div class="field row">
+            <span>Offline use</span>
+            <span id="set-offline" class="muted">Checking…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card prose small-print">
+        <h2>Credits</h2>
+        <p>The strength estimator follows the approach of <a href="https://github.com/dropbox/zxcvbn" rel="noreferrer">zxcvbn</a> by Dan Wheeler (MIT) and uses its keyboard layouts and English and name frequency lists. Leaked-password ranks come from the top 100,000 in <a href="https://github.com/danielmiessler/SecLists" rel="noreferrer">SecLists</a> (MIT). Passphrases use the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a> (CC BY 3.0 US). Breach data comes from <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned’s Pwned Passwords</a> (CC BY 4.0).</p>
+        <p>Crack-time figures are estimates that assume the attacker tries the most likely guesses first. Real attacks vary.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="application/json" id="mini-help">{
+    "groups": [
+      ["Anywhere", [
+        ["1 2 3", "Generate, Check, Privacy"],
+        ["N", "New password"],
+        ["C", "Copy password"],
+        ["P W M", "Password, passphrase or template mode"],
+        ["/", "Check a password"],
+        ["T", "Switch theme (system, light, dark)"],
+        ["S", "Switch to 2FA codes"],
+        ["Esc", "Leave a text field"]
+      ]]
+    ],
+    "source": "https://github.com/adriankylam/2fa-toolkit"
+  }</script>
+</body>
+</html>

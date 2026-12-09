@@ -3,25 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Generate 2FA codes (TOTP and HOTP), scan and create authenticator QR codes. Runs entirely in your browser.">
-  <title>2FA Toolkit</title>
-  <link rel="icon" href="icons/favicon.v2.ico" sizes="32x32">
-  <link rel="icon" href="icons/icon.v2.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.v2.png">
-  <link rel="stylesheet" href="shared/mini.1.1.0.css">
-  <script src="shared/mini.1.1.0.js" data-legacy-key="2fa-toolkit-theme"></script>
+  <title>Latchkey: 2FA codes and QR codes</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
+  <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
+  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
+  <script src="../shared/mini.1.1.0.js" data-legacy-key="2fa-toolkit-theme"></script>
   <link rel="stylesheet" href="css/app.2.1.1.css">
+  <link rel="stylesheet" href="../common/latchkey.1.0.0.css">
+  <script src="../common/latchkey.1.0.0.js"></script>
 </head>
 <body>
   <div class="mini-bar">
     <nav class="mini-crumbs" aria-label="Site">
       <a class="mini-home" href="https://adrianlam.com/"><span class="mini-mark" aria-hidden="true"></span>adrianlam.com</a>
       <span class="mini-sep" aria-hidden="true">/</span>
-      <span class="mini-app">2FA Toolkit</span>
+      <span class="mini-app">Latchkey</span>
     </nav>
     <div class="mini-tools">
       <button class="mini-keys" type="button" data-mini-help aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
@@ -35,17 +38,17 @@
   </div>
 
   <header class="topbar">
-    <a class="brand" href="#code" aria-label="2FA Toolkit home">
-      <img src="img/icon.2.0.1.svg" alt="" width="32" height="32">
-      <h1>2FA Toolkit</h1>
-    </a>
+    <h1 class="brand lk-brand"><a href="../passwords/"><img src="../common/latchkey.1.0.0.svg" alt="" width="28" height="28"><span>Latchkey</span></a></h1>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" id="tab-code" aria-controls="view-code" data-view="code">Code</button>
       <button role="tab" id="tab-scan" aria-controls="view-scan" data-view="scan">Scan</button>
       <button role="tab" id="tab-create" aria-controls="view-create" data-view="create">Create</button>
       <button role="tab" id="tab-test" aria-controls="view-test" data-view="test">Self-test</button>
     </nav>
-    <span aria-hidden="true"></span>
+    <nav class="lk-switch" aria-label="Tools">
+      <a href="../passwords/">Passwords</a>
+      <a href="../2fa/" aria-current="page">2FA</a>
+    </nav>
   </header>
 
   <p class="privacy-note">
@@ -245,7 +248,7 @@
           <li>Nothing is saved. Close or reload the tab and the secret is gone. Only your light or dark theme choice is remembered.</li>
           <li>Spellcheck and autofill are turned off on secret fields, so browser cloud spellcheckers never see them.</li>
           <li>The camera feed and any image you scan stay on this device.</li>
-          <li>To use it offline, download the repository and open <span class="mono">public/index.html</span>.</li>
+          <li>After your first visit Latchkey works offline, and you can install it as an app. You can also download the repository and open <span class="mono">public/2fa/index.html</span> straight from disk.</li>
         </ul>
       </div>
     </section>
@@ -260,6 +263,9 @@
       ["Tabs", [
         ["← →", "Switch tabs (when a tab is focused)"],
         ["Tab", "Move between fields"]
+      ]],
+      ["Anywhere", [
+        ["S", "Switch to passwords"]
       ]]
     ],
     "source": "https://github.com/adriankylam/2fa-toolkit",
