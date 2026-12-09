@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import * as gen from '../public/passwords/assets/2.3.0/password-gen.js';
-import * as pp from '../public/passwords/assets/2.3.0/passphrase.js';
-import * as st from '../public/passwords/assets/2.3.0/strength.js';
-import * as pol from '../public/passwords/assets/2.3.0/policy.js';
-import * as hibp from '../public/passwords/assets/2.3.0/hibp.js';
-import { randomInt } from '../public/passwords/assets/2.3.0/random.js';
+import * as gen from '../public/passwords/assets/2.3.1/password-gen.js';
+import * as pp from '../public/passwords/assets/2.3.1/passphrase.js';
+import * as st from '../public/passwords/assets/2.3.1/strength.js';
+import * as pol from '../public/passwords/assets/2.3.1/policy.js';
+import * as hibp from '../public/passwords/assets/2.3.1/hibp.js';
+import { randomInt } from '../public/passwords/assets/2.3.1/random.js';
 
 const root = new URL('../public/passwords/', import.meta.url);
 const fetchFile = async (u) => ({ ok: true, status: 200, text: async () => fs.readFileSync(new URL(u, root), 'utf8') });

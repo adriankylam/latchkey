@@ -8,12 +8,12 @@
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.0.0';
-const PW = 'passwords/assets/2.3.0/';
+const VERSION = 'latchkey-1.1.0';
+const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',
   'shared/mini.1.1.0.css', 'shared/mini.1.1.0.js', 'shared/mini-dog.1.1.0.webp',
-  'common/latchkey.1.0.0.css', 'common/latchkey.1.0.0.js', 'common/latchkey.1.0.0.svg',
+  'common/latchkey.1.1.0.css', 'common/latchkey.1.1.0.js', 'common/latchkey.1.1.0.svg',
   'icons/icon.v3.svg', 'icons/favicon.v3.ico', 'icons/apple-touch-icon.v3.png', 'icons/icon-192.v3.png', 'icons/icon-512.v3.png', 'icons/maskable-512.v3.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
   PW + 'strength.js', PW + 'adjacency.js', PW + 'policy.js', PW + 'hibp.js',

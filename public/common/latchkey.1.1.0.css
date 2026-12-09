@@ -1,4 +1,4 @@
-/* Latchkey 1.0.0: the header parts both pages share (brand and the
+/* Latchkey 1.1.0: the header parts both pages share (brand and the
    Passwords / 2FA switch), so moving between them doesn't shift anything.
    Loaded after each page's own stylesheet. Colours come from shared/mini.*.css. */
 
@@ -22,3 +22,12 @@
   .lk-brand { font-size: 17px; }
   .lk-switch a { padding: 6px 12px; }
 }
+
+/* ?solo: just the tool (see latchkey.*.js). */
+.lk-solo .mini-bar, .lk-solo .lk-brand, .lk-solo .lk-switch { display: none; }
+.lk-solo .top, .lk-solo .topbar { grid-template-columns: 1fr; justify-items: center; }
+.lk-solo .tabs { grid-column: 1; grid-row: 1; }
+.lk-solo-tab .top, .lk-solo-tab .topbar { display: none; }
+.lk-solo-tab main { padding-top: 16px; }
+.lk-solo-tab .privacy-note { margin-top: 16px; }
+@media (max-width: 640px) { .lk-solo .tabs { justify-self: stretch; } }

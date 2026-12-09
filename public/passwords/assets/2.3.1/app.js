@@ -93,7 +93,7 @@ function showTab(name, focus = false) {
   }
   S.tab = name;
   save();
-  history.replaceState(null, '', name === 'generate' ? location.pathname : `#${name}`);
+  history.replaceState(null, '', name === 'generate' ? location.pathname + location.search : `#${name}`);
   if (name === 'check') ensureDictionaries();
 }
 

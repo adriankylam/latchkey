@@ -15,6 +15,8 @@ Latchkey combines two earlier apps, **PassCheck** and **2FA Toolkit**, under one
 
 They are separate pages, not tabs on one page, so each keeps its own Content Security Policy. The 2FA page still can't contact any server, even though the Passwords page may talk to Have I Been Pwned. The header switch (or <kbd>S</kbd>) moves between them. `/` opens Passwords.
 
+**Solo links.** Add `?solo` to show just the tool, with no site bar, brand or switch (the same convention as Kibble). Add a tab to show only that tab, without the tab bar: `/passwords/?solo#generate`, `/passwords/?solo#check`, `/2fa/?solo#code`, `/2fa/?solo#scan`, `/2fa/?solo#create`, `/2fa/?solo#test`.
+
 ## Features
 
 **Passwords** (formerly PassCheck)
@@ -81,7 +83,7 @@ A static-assets-only Worker, deployed by Workers Builds on every push to `main` 
 
 ## Tests on every push
 
-`.github/workflows/test.yml` runs the unit tests (`npm test`), then `.github/smoke.mjs`, which opens both pages in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. `.github/smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin, and checks the <kbd>S</kbd> switch. Locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/` (set `CHROME_PATH` if Chrome isn't in the usual place).
+`.github/workflows/test.yml` runs the unit tests (`npm test`), then `.github/smoke.mjs`, which opens both pages in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. `.github/smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin, and checks the <kbd>S</kbd> switch and `?solo` links. Locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/` (set `CHROME_PATH` if Chrome isn't in the usual place).
 
 ## Credits
 
