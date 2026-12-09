@@ -33,6 +33,7 @@ public/css/app.<version>.css
 public/js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
 public/js/app.<version>.js     user interface
 public/js/theme.<version>.js   applies the saved theme before first paint
+public/img/icon.<version>.svg  favicon and logo (Material Design Icons)
 public/vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
 ```
 
@@ -63,4 +64,4 @@ After deploying, open the **Self-test** tab to confirm that all 28 test vectors 
 
 ## Credits
 
-Originally based on [2FA-Solver](https://github.com/iamyuthan/2FA-Solver) by Yuthan K (MIT). QR code library by [nuintun](https://github.com/nuintun/qrcode) (MIT).
+Originally based on [2FA-Solver](https://github.com/iamyuthan/2FA-Solver) by Yuthan K (MIT). QR code library by [nuintun](https://github.com/nuintun/qrcode) (MIT). Icon: `two-factor-authentication` from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).
