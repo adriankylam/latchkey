@@ -26,10 +26,13 @@
   Cache-Control: no-cache
 
 # Pages must always be revalidated so new asset versions are picked up.
+# no-transform stops Cloudflare editing the HTML, which is what keeps the zone's
+# automatic Web Analytics beacon out (Adrian: no analytics on Latchkey, ever;
+# adrianlam.com itself keeps it).
 /2fa/
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /passwords/
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 
 # These paths only hold files with a version in their path, so they can be
 # cached for a year. Word lists (passwords/data/) keep the default.
