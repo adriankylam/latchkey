@@ -1,0 +1,257 @@
+/*
+ * Mini-apps shared script v1.1.0
+ * Master copy: github.com/adriankylam/mini-apps-shared. Do not edit an app's
+ * copy directly.
+ *
+ * Load it in <head> as a normal (not module, not deferred) script so the saved
+ * theme is applied before first paint:
+ *   <script src="shared/mini.1.1.0.js"></script>
+ * Optional: data-legacy-key="app:settings" migrates a theme the app saved
+ * before it used this script (a "light"/"dark" string, or JSON with .theme).
+ *
+ * Theme modes are "system", "light" and "dark". The mode is stored in
+ * localStorage under "mini:theme" and shown as <html data-theme="light|dark">
+ * (no attribute means follow the system). No network requests, no inline
+ * styles, so it works under strict Content Security Policies.
+ *
+ * API for app code:
+ *   MiniTheme.get()        -> "system" | "light" | "dark"
+ *   MiniTheme.set(mode)
+ *   MiniTheme.cycle()      system -> light -> dark -> system
+ *   MiniTheme.resolved()   -> "light" | "dark" (what is showing now)
+ *   document.addEventListener("mini:theme", e => e.detail.mode / e.detail.resolved)
+ *
+ * Keyboard shortcuts dialog: ? opens it (unless focus is in a text field, an
+ * element marked data-mini-keys="own", or the app already handled the key),
+ * and so does any [data-mini-help] button. Inside an element marked
+ * data-mini-keys="help" (inputs that never take a ?, like sudoku cells), ?
+ * opens the dialog even from a text field. Its content comes from
+ *   <script type="application/json" id="mini-help">{
+ *     "groups": [["Game", [["N", "New game"], ["← → ↑ ↓", "Move"]]]],
+ *     "source": "https://github.com/adriankylam/APP",
+ *     "credits": "Optional credit line."
+ *   }</script>
+ * Keys are split on spaces into separate <kbd>s; "+" joins a chord ("Ctrl+L").
+ * API: MiniHelp.open(), MiniHelp.close(), MiniHelp.add(group, rows).
+ */
+(function () {
+  'use strict';
+
+  var KEY = 'mini:theme';
+  var MODES = ['system', 'light', 'dark'];
+  var LABEL = { system: 'System', light: 'Light', dark: 'Dark' };
+  var root = document.documentElement;
+  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var script = document.currentScript;
+  var mode = 'system';
+
+  function read() {
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (MODES.indexOf(saved) >= 0) return saved;
+      var legacyKey = script && script.getAttribute('data-legacy-key');
+      if (legacyKey) {
+        var raw = localStorage.getItem(legacyKey);
+        var value = raw;
+        try { var parsed = JSON.parse(raw); value = parsed && typeof parsed === 'object' ? parsed.theme : parsed; } catch (e) { /* plain string */ }
+        if (MODES.indexOf(value) >= 0) {
+          localStorage.setItem(KEY, value);
+          return value;
+        }
+      }
+    } catch (e) { /* storage unavailable: follow the system */ }
+    return 'system';
+  }
+
+  function resolved() {
+    if (mode === 'light' || mode === 'dark') return mode;
+    return media && media.matches ? 'dark' : 'light';
+  }
+
+  function paintMeta() {
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (!metas.length || !document.body) return;
+    var colour = getComputedStyle(root).getPropertyValue('--mini-surface').trim();
+    if (!colour) return;
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', colour);
+  }
+
+  function paintButtons() {
+    var next = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+    var buttons = document.querySelectorAll('[data-mini-theme]');
+    for (var i = 0; i < buttons.length; i++) {
+      var b = buttons[i];
+      b.setAttribute('data-mode', mode);
+      b.setAttribute('aria-label', 'Theme: ' + LABEL[mode] + '. Switch to ' + LABEL[next] + '.');
+      b.title = 'Theme: ' + LABEL[mode] + ' (click for ' + LABEL[next] + ')';
+      var label = b.querySelector('.mini-theme-label');
+      if (label) label.textContent = LABEL[mode];
+    }
+  }
+
+  function apply(fire) {
+    if (mode === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', mode);
+    paintButtons();
+    paintMeta();
+    if (fire) {
+      var detail = { mode: mode, resolved: resolved() };
+      var event;
+      try { event = new CustomEvent('mini:theme', { detail: detail }); }
+      catch (e) { event = document.createEvent('CustomEvent'); event.initCustomEvent('mini:theme', false, false, detail); }
+      document.dispatchEvent(event);
+    }
+  }
+
+  function set(next) {
+    if (MODES.indexOf(next) < 0) next = 'system';
+    mode = next;
+    // "system" is stored too, so an old app setting is never migrated again.
+    try { localStorage.setItem(KEY, mode); } catch (e) { /* not saved, still applied */ }
+    apply(true);
+  }
+
+  window.MiniTheme = {
+    get: function () { return mode; },
+    set: set,
+    cycle: function () { set(MODES[(MODES.indexOf(mode) + 1) % MODES.length]); },
+    resolved: resolved
+  };
+
+
+  // ---- Keyboard shortcuts dialog ------------------------------------------
+
+  var help = { groups: [], source: '', credits: '' };
+  var dialog = null;
+
+  function loadHelp() {
+    var el = document.getElementById('mini-help');
+    if (!el) return;
+    try {
+      var data = JSON.parse(el.textContent);
+      if (data.groups) help.groups = data.groups.concat(help.groups);
+      help.source = data.source || '';
+      help.credits = data.credits || '';
+    } catch (e) { /* bad JSON: show the general keys only */ }
+  }
+
+  function make(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function keysCell(keys) {
+    var dt = make('dt');
+    String(keys).split(' ').forEach(function (k) { if (k) dt.appendChild(make('kbd', '', k)); });
+    return dt;
+  }
+
+  function build() {
+    if (dialog) dialog.remove();
+    dialog = make('dialog', 'mini-help');
+    dialog.setAttribute('aria-labelledby', 'mini-help-title');
+    var head = make('div', 'mini-help-head');
+    var title = make('h2', '', 'Keyboard shortcuts');
+    title.id = 'mini-help-title';
+    var close = make('button', 'mini-help-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', function () { dialog.close(); });
+    head.appendChild(title); head.appendChild(close);
+    dialog.appendChild(head);
+
+    var body = make('div', 'mini-help-body');
+    var groups = help.groups.concat([['General', [['?', 'Show this list'], ['Esc', 'Close it']]]]);
+    groups.forEach(function (g) {
+      body.appendChild(make('h3', '', g[0]));
+      var dl = make('dl');
+      (g[1] || []).forEach(function (row) {
+        dl.appendChild(keysCell(row[0]));
+        dl.appendChild(make('dd', '', row[1]));
+      });
+      body.appendChild(dl);
+    });
+    dialog.appendChild(body);
+
+    var about = make('p', 'mini-help-about');
+    if (help.source) {
+      var src = make('a', '', 'Source on GitHub');
+      src.href = help.source; src.rel = 'noopener noreferrer';
+      about.appendChild(src);
+    }
+    var home = make('a', '', 'More at adrianlam.com');
+    home.href = 'https://adrianlam.com/';
+    about.appendChild(home);
+    if (help.credits) about.appendChild(make('span', '', help.credits));
+    dialog.appendChild(about);
+
+    // A click on the backdrop closes it.
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    document.body.appendChild(dialog);
+  }
+
+  function openHelp() {
+    if (!document.body) return;
+    if (!dialog || !dialog.isConnected) build();
+    if (!dialog.open) {
+      if (dialog.showModal) dialog.showModal(); else dialog.setAttribute('open', '');
+    }
+  }
+
+  function closeHelp() { if (dialog && dialog.open) dialog.close(); }
+
+  function typing(t) {
+    if (!t || t.nodeType !== 1) return false;
+    if (t.isContentEditable) return true;
+    if (t.closest && t.closest('[data-mini-keys="own"]')) return true;
+    if (t.closest && t.closest('[data-mini-keys="help"]')) return false;
+    var tag = t.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag !== 'INPUT') return false;
+    return !/^(button|checkbox|radio|range|color|file|submit|reset|image)$/i.test(t.type);
+  }
+
+  window.MiniHelp = {
+    open: openHelp,
+    close: closeHelp,
+    add: function (group, rows) { help.groups.push([group, rows]); if (dialog) build(); }
+  };
+
+  mode = read();
+  apply(false);
+
+  if (media) {
+    var onSystemChange = function () { if (mode === 'system') apply(true); };
+    if (media.addEventListener) media.addEventListener('change', onSystemChange);
+    else if (media.addListener) media.addListener(onSystemChange);
+  }
+
+  // Another tab of the same app changed the theme.
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY || e.key === null) { mode = read(); apply(true); }
+  });
+
+  function wire() {
+    document.addEventListener('click', function (e) {
+      var target = e.target && e.target.closest ? e.target.closest('[data-mini-theme], [data-mini-help]') : null;
+      if (!target) return;
+      if (target.hasAttribute('data-mini-help')) openHelp();
+      else window.MiniTheme.cycle();
+    });
+    // On window, so it runs after the app's own document listeners: an app
+    // that uses ? itself calls preventDefault() and keeps it.
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== '?' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typing(e.target) || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      openHelp();
+    });
+    loadHelp();
+    apply(false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();

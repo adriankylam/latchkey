@@ -1,0 +1,29 @@
+# Runs on every push to any branch: the app's own tests (if it has any), then
+# a headless Chrome smoke test of the page (.github/smoke.mjs). Free-tier
+# friendly: one short job, no browser download (the runner already has Chrome).
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Smoke test in Chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.65
+          node .github/smoke.mjs public .github/smoke-extra.mjs

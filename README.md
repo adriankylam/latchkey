@@ -32,9 +32,10 @@ public/_headers                security and cache headers for Cloudflare
 public/css/app.<version>.css
 public/js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
 public/js/app.<version>.js     user interface
-public/shared/                 site bar, footer, theme toggle and colours shared by Adrian's mini-apps,
+public/shared/                 site bar, ? shortcuts dialog, theme toggle and colours shared by Adrian's mini-apps,
                                copied from github.com/adriankylam/mini-apps-shared (don't edit here)
-public/img/icon.<version>.svg  favicon and logo (Material Design Icons)
+public/img/icon.<version>.svg  in-page logo (Material Design Icons)
+public/icons/                  favicons: the adrianlam.com dog with the 2FA badge
 public/vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
 ```
 
@@ -66,3 +67,7 @@ After deploying, open the **Self-test** tab to confirm that all 28 test vectors 
 ## Credits
 
 Originally based on [2FA-Solver](https://github.com/iamyuthan/2FA-Solver) by Yuthan K (MIT). QR code library by [nuintun](https://github.com/nuintun/qrcode) (MIT). Icon: `two-factor-authentication` from [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).
+
+## Tests on every push
+
+`.github/workflows/test.yml` runs on every push: the app's own tests, if it has any, then `.github/smoke.mjs`, which opens the page in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. To run it locally: `npm install --no-save playwright-core` and `node .github/smoke.mjs <static folder>` (set `CHROME_PATH` if Chrome isn't in the usual place).
