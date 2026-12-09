@@ -1,436 +1,247 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    
-  <!-- 
-    @license MIT
-    @version 1.0.0
-    @inspired from - Yuthan K - https://github.com/iamyuthan/2FA-Solver
-    @inspired from - Nuintun - https://github.com/nuintun/qrcode/
-    @inspired from - Russau - http://jsfiddle.net/russau/ch8PK/
-  -->
-  
-    <title>2FA Toolkit</title>
-    <meta charset="UTF-8" />
-    <link rel="stylesheet" type="text/css" href="configs/default.css" />
-    <link rel="shortcut icon" type="image/x-icon" href="configs/favicon.ico" />
-  <script type="text/javascript" src="configs/sha.js"></script>
-  <link rel="stylesheet" type="text/css" href="configs/bootstrap.min.css">
-  </head>
-  <body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate 2FA codes (TOTP and HOTP), scan and create authenticator QR codes. Runs entirely in your browser.">
+  <title>2FA Toolkit</title>
+  <link rel="icon" href="img/icon.2.0.0.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.2.0.0.css">
+  <script src="js/theme.2.0.0.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#code" aria-label="2FA Toolkit home">
+      <img src="img/icon.2.0.0.svg" alt="" width="32" height="32">
+      <span>2FA Toolkit</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-code" aria-controls="view-code" data-view="code">Code</button>
+      <button role="tab" id="tab-scan" aria-controls="view-scan" data-view="scan">Scan</button>
+      <button role="tab" id="tab-create" aria-controls="view-create" data-view="create">Create</button>
+      <button role="tab" id="tab-test" aria-controls="view-test" data-view="test">Self-test</button>
+    </nav>
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </header>
 
-    <div class="main">
-  <div class="hd-1">
-  <span class="fw-semibold" style="color:#ffe600">2FA Toolkit</span></a>
-  </div>
-      <ul class="tabs clearfix">
-        <li class="selected">QR Code (Image) Generator/Encoder</li>
-        <li>QR Code (Image) Scanner/Decoder</li>
-  <li>Retrieve One-Time Password in Real-Time</li>
-      </ul></br>    
-      <ul class="content clearfix">
-        <li class="encode selected">
-          <p><label>QR code content：</label></p>
-          <div><textarea id="encode-text" style="background:#ccf2ff">otpauth://totp/Replace_with_Label?secret=Replace_with_Secret&issuer=AWS</textarea></div>
-          <p>
-            <label>Error correction level：</label>
-            <select id="encode-eclevel" style="background:#ccf2ff">
-              <option value="L">Level L (7%)</option>
-              <option value="M" selected>Level M (15%)</option>
-              <option value="Q">Level Q (25%)</option>
-              <option value="H">Level H (30%)</option>
-            </select>
-            <label class="indent">Support ECI：</label>
-            <input id="encoding-hint" style="background:#ccf2ff" type="checkbox" />
-            <label class="indent">Encoding：</label>
-            <select id="encode-mode" style="background:#ccf2ff">
-              <option value="Auto" selected>Auto</option>
-              <option value="QRByte">Byte</option>
-              <option value="QRAlphanumeric">Alphanumeric</option>
-              <option value="QRNumeric">Numeric</option>
-              <option value="QRKanji">Kanji</option>
-            </select>
-            <label class="indent">QR image size：</label>
-            <input id="encode-msize" style="background:#ccf2ff" type="number" min="1" max="10" value="4" />
-            <label class="indent">White background size：</label>
-            <input id="encode-margin" style="background:#ccf2ff" type="number" min="0" max="40" value="12" />
-          </p>
-    
-          <p>
-            <button id="encode-btn" style="background:#ffcc66"><b>Generate</b></button>
-          </p>
-          <div id="encode-result" class="encode-result hide"></div>
-        </li>
-        <li class="decode">
-          <p><label>Choose the QR code picture：</label><input type="file" accept="image/*" id="decode-file"  style="background:#ffcc66" /></p>
-          <div>
-            <canvas id="decode-canvas"></canvas>
+  <p class="privacy-note">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    Runs entirely in your browser. Secrets are never sent anywhere or saved.
+  </p>
+
+  <main>
+    <!-- ============ CODE ============ -->
+    <section class="view" id="view-code" role="tabpanel" aria-labelledby="tab-code">
+      <div class="card">
+        <label class="field-label" for="secret">Secret key or otpauth:// link</label>
+        <div class="input-wrap">
+          <input id="secret" class="mono big-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. JBSW Y3DP EHPK 3PXP" aria-describedby="secret-status">
+          <button class="icon-btn small" id="secret-mask" type="button" aria-label="Hide secret" aria-pressed="false" title="Hide secret">
+            <svg class="i-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="i-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button>
+          <button class="icon-btn small" id="secret-clear" type="button" aria-label="Clear" title="Clear">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <p id="secret-status" class="status" aria-live="polite"></p>
+        <div id="account-chip" class="account-chip" hidden></div>
+
+        <div class="settings" id="code-settings">
+          <div class="setting">
+            <span class="field-label">Type</span>
+            <div class="segmented" role="radiogroup" aria-label="Type">
+              <button type="button" role="radio" data-type="totp" aria-checked="true">Time (TOTP)</button>
+              <button type="button" role="radio" data-type="hotp" aria-checked="false">Counter (HOTP)</button>
+            </div>
           </div>
-  
-          <p>
-            <button id="decode-btn" style="background:#ffcc66"><b>Decode</b></button>
-          </p>
-          <p id="decode-text" class="hide"><b>The decoded value is：</b><br /><br /><b><textarea readonly class="text4style" style="background:#00ff00"></textarea></b></p>
-        </li>
-    <li class="retrieve">
-           
-                    <div class="clearfix col-md-6">
-                        <label for="secret">Secret (base32)</label>
-                        <div class="input"><textarea id="secret" class="text2style" style="background:#ccf2ff" rows="1">4CMGD6DHKGLORNS5</textarea></div>
-                    </br>
-          
-                        <label>Updating in</label>
-                        <div class="input"><span id='updatingIn'></span></div>
-                    </br>
-          
-                        <label>One-time Password</label>
-                        <div class="input"><b><textarea readonly id="otp" class="text3style" style="background:#00ff00" rows="1"></textarea></b></div></br></br>
+          <label class="setting">
+            <span class="field-label">Digits</span>
+            <select id="digits"><option>6</option><option>7</option><option>8</option></select>
+          </label>
+          <label class="setting">
+            <span class="field-label">Algorithm</span>
+            <select id="algorithm"><option value="SHA1">SHA-1</option><option value="SHA256">SHA-256</option><option value="SHA512">SHA-512</option></select>
+          </label>
+          <label class="setting" id="period-setting">
+            <span class="field-label">Period</span>
+            <span class="suffix-wrap"><input id="period" type="number" min="1" max="3600" value="30" inputmode="numeric"><span class="suffix">sec</span></span>
+          </label>
+          <div class="setting" id="counter-setting" hidden>
+            <span class="field-label">Counter</span>
+            <div class="stepper">
+              <button type="button" id="counter-dec" aria-label="Previous counter">−</button>
+              <input id="counter" type="number" min="0" value="0" inputmode="numeric" aria-label="Counter">
+              <button type="button" id="counter-inc" aria-label="Next counter">+</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-                    <!-- /clearfix -->
-                    <div class="clearfix col-md-6">
-      
-                        <label>Secret (hex)</label>
-                        <div class="input"><span class="label label-default" id="secretHex"></span>
-                            <span id='secretHexLength'></span></div></br>
-                                        
-                        <label>Unix epoch div 30 (padded hex)</label>
-                        <div class="input"><span class="label label-default" id='epoch'></span></div></br>
-                    
-                        <label>HMAC(secret, time)</label>
-                        <div class="input" id='hmac'></div></br>
-                    </div>
-        </li>
-</ul></br>
-</br></br>
-  </div>
-<!-- 2fa-bottom-banner -->
-<script>
-        const blink = document.querySelectorAll(".blink");
-    [].forEach.call(blink, (e)=>{
-    setInterval(function() {
-            (e).style.opacity = ((e).style.opacity == 0 ? 1 : 0);
-        }, 500);
-    });
-    </script>
-    <script src="configs/jquery.slim.min.js"></script>
-  <!-- 
-    @author - Nuintun
-  -->
-    <script type="text/javascript">
-      if (self.Uint8ClampedArray) {
-        if (!Uint8ClampedArray.from) {
-          Uint8ClampedArray.from = function (array) {
-            return new Uint8ClampedArray(array);
-          };
-        }
-
-        if (!Uint8ClampedArray.prototype.forEach) {
-          var APForEach = Array.prototype.forEach;
-
-          Uint8ClampedArray.prototype.forEach = function (callback, context) {
-            return APForEach.call(this, callback, context);
-          };
-        }
-      }
-    </script>
-    <script type="text/javascript" src="configs/qrcode.js"></script>
-    <script type="text/javascript">
-      // Tab Switch
-      var nav = $('.tabs li');
-      var content = $('.content li');
-
-      nav.on('click', function () {
-        var target = $(this);
-
-        nav.removeClass('selected');
-
-        target.addClass('selected');
-
-        content.removeClass('selected').eq(target.index()).addClass('selected');
-      });
-
-      var TEST_NUMERIC = /^\d+$/;
-      var TEST_ALPHANUMERIC = /^[0-9A-Z$%*+-./: ]+$/;
-
-      function chooseBestModeData(data) {
-        if (TEST_NUMERIC.test(data)) {
-          return new QRCode.QRNumeric(data);
-        } else if (TEST_ALPHANUMERIC.test(data)) {
-          return new QRCode.QRAlphanumeric(data);
-        }
-
-        try {
-          return new QRCode.QRKanji(data);
-        } catch (error) {
-          return new QRCode.QRByte(data);
-        }
-      }
-
-      var encodeText = $('#encode-text');
-      var encodeMode = $('#encode-mode');
-      var encodingHint = $('#encoding-hint');
-      var encodeECLevel = $('#encode-eclevel');
-      var encodeMargin = $('#encode-margin');
-      var encodeMSize = $('#encode-msize');
-      var encodeResult = $('#encode-result');
-
-      // Generate QR code
-      $('#encode-btn').on('click', function () {
-        var data = encodeText.val();
-        var mode = encodeMode.val();
-        var ecLevel = encodeECLevel.val();
-        var margin = Number(encodeMargin.val());
-        var moduleSize = Number(encodeMSize.val());
-        var hasEncodingHint = encodingHint.prop('checked');
-
-        if (!data) {
-          encodeResult.addClass('hide');
-
-          return alert('Please enter the content for generating the QR code');
-        }
-
-        var qrcode = new QRCode.Encoder();
-        var errorCorrectionLevel = QRCode.ErrorCorrectionLevel[ecLevel];
-
-        qrcode.setEncodingHint(hasEncodingHint).setErrorCorrectionLevel(errorCorrectionLevel);
-
-        try {
-          var data = mode === 'Auto' ? chooseBestModeData(data) : new QRCode[mode](data);
-
-          qrcode.write(data).make();
-
-          encodeResult.html('<img src="' + qrcode.toDataURL(moduleSize, margin) + '" />');
-          encodeResult.removeClass('hide');
-
-          console && console.log(qrcode);
-        } catch (error) {
-          encodeResult.addClass('hide');
-
-          alert(error.message);
-        }
-      });
-
-      var hasImage = false;
-      var imageData = null;
-      var decodeText = $('#decode-text');
-      var canvas = $('#decode-canvas')[0];
-      var context = canvas.getContext('2d');
-      var decodeResult = decodeText.find('textarea');
-
-      function resetDecoder() {
-        hasImage = false;
-        imageData = null;
-
-        decodeResult.val('');
-        decodeText.addClass('hide');
-      }
-
-      function drawImage(src) {
-        var img = new Image();
-
-        img.crossOrigin = 'anonymous';
-
-        img.onload = function () {
-          var width = img.width;
-          var height = img.height;
-          var actualWidth = Math.min(960, width);
-          var actualHeight = height * (actualWidth / width);
-
-          hasImage = true;
-          canvas.width = actualWidth;
-          canvas.height = actualHeight;
-
-          context.drawImage(img, 0, 0, width, height, 0, 0, actualWidth, actualHeight);
-
-          imageData = context.getImageData(0, 0, actualWidth, actualHeight);
-        };
-
-        img.src = src;
-      }
-
-      // QR code loading
-      $('#decode-file').on('change', function (e) {
-        var file = e.target.files[0];
-
-        if (file) {
-          resetDecoder();
-
-          var reader = new FileReader();
-
-          reader.onload = function (e) {
-            drawImage(e.target.result);
-          };
-
-          reader.readAsDataURL(file);
-        }
-      });
-
-      function getImageData() {
-        imageData && context.putImageData(imageData, 0, 0);
-
-        return imageData || context.getImageData(0, 0, canvas.width, canvas.height);
-      }
-
-      function getModuleSize(location, version) {
-        var topLeft = location.topLeft;
-        var topRight = location.topRight;
-        var a = Math.abs(topRight.x - topLeft.x);
-        var b = Math.abs(topRight.y - topLeft.y);
-        var c = Math.sqrt(Math.pow(a, 2) + Math.pow(b, 2));
-
-        return c / (version * 4 + 17);
-      }
-
-      function markFinderPattern(x, y, moduleSize) {
-        context.fillStyle = '#00ff00';
-
-        context.beginPath();
-        context.arc(x, y, moduleSize * 0.75, 0, 2 * Math.PI);
-        context.fill();
-      }
-
-      function markQRCodeArea(location, version) {
-        context.lineWidth = 2;
-        context.strokeStyle = '#00ff00';
-
-        context.beginPath();
-        context.moveTo(location.topLeft.x, location.topLeft.y);
-        context.lineTo(location.topRight.x, location.topRight.y);
-        context.lineTo(location.bottomRight.x, location.bottomRight.y);
-        context.lineTo(location.bottomLeft.x, location.bottomLeft.y);
-        context.lineTo(location.topLeft.x, location.topLeft.y);
-        context.stroke();
-
-        var moduleSize = getModuleSize(location, version);
-
-        markFinderPattern(location.topLeftFinder.x, location.topLeftFinder.y, moduleSize);
-        markFinderPattern(location.topRightFinder.x, location.topRightFinder.y, moduleSize);
-        markFinderPattern(location.bottomLeftFinder.x, location.bottomLeftFinder.y, moduleSize);
-      }
-
-      $('#decode-btn').on('click', function () {
-        if (!hasImage) {
-          return alert('Please select a QR code image');
-        }
-
-        var imageData = getImageData();
-        var result = new QRCode.Decoder()
-          .setOptions({ canOverwriteImage: false })
-          .decode(imageData.data, imageData.width, imageData.height);
-
-        if (result) {
-          decodeResult.val(result.data);
-          decodeText.removeClass('hide');
-
-          markQRCodeArea(result.location, result.version);
-
-          console && console.log(result);
-        } else {
-          alert('QR code decoding failed');
-        }
-      });
-
-      /https?:/i.test(location.protocol) && drawImage('./qrcode.jpg');
-    </script>
-  
-  <!-- 
-    @author - Russau
-  -->
-  
-  <script type="text/javascript">//<![CDATA[
-
-
-    function dec2hex(s) { return (s < 15.5 ? '0' : '') + Math.round(s).toString(16); }
-    function hex2dec(s) { return parseInt(s, 16); }
-
-    function base32tohex(base32) {
-        var base32chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-        var bits = "";
-        var hex = "";
-
-        for (var i = 0; i < base32.length; i++) {
-            var val = base32chars.indexOf(base32.charAt(i).toUpperCase());
-            bits += leftpad(val.toString(2), 5, '0');
-        }
-
-        for (var i = 0; i+4 <= bits.length; i+=4) {
-            var chunk = bits.substr(i, 4);
-            hex = hex + parseInt(chunk, 2).toString(16) ;
-        }
-        return hex;
-
-    }
-
-    function leftpad(str, len, pad) {
-        if (len + 1 >= str.length) {
-            str = Array(len + 1 - str.length).join(pad) + str;
-        }
-        return str;
-    }
-  
-  function updateOtp() {
-            
-        var key = base32tohex($('#secret').val());
-        var epoch = Math.round(new Date().getTime() / 1000.0);
-        var time = leftpad(dec2hex(Math.floor(epoch / 30)), 16, '0');
-    
-
-        // updated for jsSHA v2.0.0 - http://caligatio.github.io/jsSHA/
-        var shaObj = new jsSHA("SHA-1", "HEX");
-        shaObj.setHMACKey(key, "HEX");
-        shaObj.update(time);
-        var hmac = shaObj.getHMAC("HEX");
-    
-    $('#secretHex').text(key);
-        $('#secretHexLength').text((key.length * 4) + ' bits'); 
-        $('#epoch').text(time);
-        $('#hmac').empty();
-
-        if (hmac == 'KEY MUST BE IN BYTE INCREMENTS') {
-            $('#hmac').append($('<span/>').addClass('label important').append(hmac));
-        } else {
-            var offset = hex2dec(hmac.substring(hmac.length - 1));
-            var part1 = hmac.substr(0, offset * 2);
-            var part2 = hmac.substr(offset * 2, 8);
-            var part3 = hmac.substr(offset * 2 + 8, hmac.length - offset);
-            if (part1.length > 0 ) $('#hmac').append($('<span/>').addClass('label label-default').append(part1));
-            $('#hmac').append($('<span/>').addClass('label label-primary').append(part2));
-            if (part3.length > 0) $('#hmac').append($('<span/>').addClass('label label-default').append(part3));
-        }
-
-        var otp = (hex2dec(hmac.substr(offset * 2, 8)) & hex2dec('7fffffff')) + '';
-        otp = (otp).substr(otp.length - 6, 6);
-
-        $('#otp').text(otp);
-    }
-    
-function timer()
-{
-    var epoch = Math.round(new Date().getTime() / 1000.0);
-  var sect = " secs";
-    var countDown = 30 - (epoch % 30);
-    if (epoch % 30 == 0) updateOtp();
-    $('#updatingIn').text(countDown + sect);
-    
-}
-
-    $(function () {
-        updateOtp();
-
-        $('#update').click(function (event) {
-            updateOtp();
-            event.preventDefault();
-        });
-
-        $('#secret').keyup(function () {
-            updateOtp();
-        });
-        
-        setInterval(timer, 1000);
-    });
-
-
-  //]]></script>
-  </body>
+      <div class="card output-card" id="output-card">
+        <div class="output-empty" id="output-empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <p>Enter a secret key above, paste an <span class="mono">otpauth://</span> link, or <a href="#scan">scan a QR code</a>.</p>
+          <button type="button" class="link-btn" id="try-demo">Try a demo key</button>
+        </div>
+        <div class="output" id="output" hidden>
+          <div class="ring" id="ring" aria-hidden="true">
+            <svg viewBox="0 0 44 44"><circle class="ring-track" cx="22" cy="22" r="19"/><circle class="ring-bar" id="ring-bar" cx="22" cy="22" r="19"/></svg>
+            <span id="ring-text"></span>
+          </div>
+          <div class="code-block">
+            <button type="button" class="code" id="code" title="Click to copy" aria-live="polite"></button>
+            <p class="code-sub" id="code-sub"></p>
+          </div>
+          <button type="button" class="btn primary" id="copy-code">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>
+
+        <details class="explain" id="explain" hidden>
+          <summary>How this code was made</summary>
+          <dl class="kv mono" id="explain-list"></dl>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ SCAN ============ -->
+    <section class="view" id="view-scan" role="tabpanel" aria-labelledby="tab-scan" hidden>
+      <div class="card">
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <div class="drop-inner" id="drop-inner">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4"/></svg>
+            <p><strong>Drop a QR code image here</strong>, paste one with <kbd id="paste-key">Ctrl</kbd>+<kbd>V</kbd>, or</p>
+            <div class="row-btns">
+              <label class="btn">
+                <input type="file" id="scan-file" accept="image/*" hidden>
+                Choose image
+              </label>
+              <button type="button" class="btn" id="scan-camera">Use camera</button>
+            </div>
+          </div>
+          <div class="preview" id="scan-preview" hidden>
+            <canvas id="scan-canvas"></canvas>
+            <video id="scan-video" playsinline muted hidden></video>
+            <div class="preview-actions">
+              <button type="button" class="btn small" id="scan-reset">Scan another</button>
+            </div>
+          </div>
+        </div>
+        <p class="status" id="scan-status" aria-live="polite"></p>
+      </div>
+
+      <div class="card" id="scan-result" hidden>
+        <h2 class="card-title" id="scan-result-title">Result</h2>
+        <dl class="kv" id="scan-fields"></dl>
+        <pre class="raw mono" id="scan-raw"></pre>
+        <div class="row-btns">
+          <button type="button" class="btn primary" id="scan-use" hidden>Show codes for this account</button>
+          <button type="button" class="btn" id="scan-copy">Copy text</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CREATE ============ -->
+    <section class="view" id="view-create" role="tabpanel" aria-labelledby="tab-create" hidden>
+      <div class="card">
+        <div class="segmented wide" role="radiogroup" aria-label="QR content">
+          <button type="button" role="radio" data-mode="account" aria-checked="true">2FA account</button>
+          <button type="button" role="radio" data-mode="text" aria-checked="false">Any text</button>
+        </div>
+
+        <div id="create-account">
+          <div class="grid-2">
+            <label><span class="field-label">Issuer</span><input id="c-issuer" type="text" placeholder="Example Co" autocomplete="off" spellcheck="false"></label>
+            <label><span class="field-label">Account</span><input id="c-account" type="text" placeholder="you@example.com" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <label class="field-label" for="c-secret">Secret key</label>
+          <div class="input-wrap">
+            <input id="c-secret" class="mono" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Base32 secret">
+            <button type="button" class="btn small" id="c-generate">Generate</button>
+          </div>
+          <p class="status" id="c-secret-status" aria-live="polite"></p>
+          <div class="settings">
+            <label class="setting"><span class="field-label">Type</span>
+              <select id="c-type"><option value="totp">Time (TOTP)</option><option value="hotp">Counter (HOTP)</option></select></label>
+            <label class="setting"><span class="field-label">Digits</span>
+              <select id="c-digits"><option>6</option><option>7</option><option>8</option></select></label>
+            <label class="setting"><span class="field-label">Algorithm</span>
+              <select id="c-algorithm"><option value="SHA1">SHA-1</option><option value="SHA256">SHA-256</option><option value="SHA512">SHA-512</option></select></label>
+            <label class="setting" id="c-period-setting"><span class="field-label">Period</span>
+              <span class="suffix-wrap"><input id="c-period" type="number" min="1" max="3600" value="30" inputmode="numeric"><span class="suffix">sec</span></span></label>
+            <label class="setting" id="c-counter-setting" hidden><span class="field-label">Counter</span>
+              <input id="c-counter" type="number" min="0" value="0" inputmode="numeric"></label>
+          </div>
+          <p class="hint">Most authenticator apps only support SHA-1, 6 digits and 30 seconds. Change these only if the service asks you to.</p>
+        </div>
+
+        <div id="create-text" hidden>
+          <label class="field-label" for="c-text">Text or link</label>
+          <textarea id="c-text" rows="4" spellcheck="false" placeholder="Anything you want in the QR code"></textarea>
+        </div>
+      </div>
+
+      <div class="card qr-card" id="qr-card">
+        <div class="qr-box" id="qr-box"><p class="muted">Your QR code will appear here.</p></div>
+        <div class="qr-side">
+          <label class="field-label" for="c-uri" id="c-uri-label">otpauth link</label>
+          <textarea id="c-uri" class="mono" rows="4" readonly spellcheck="false"></textarea>
+          <label class="setting inline"><span class="field-label">Error correction</span>
+            <select id="c-ec"><option value="L">Low (7%)</option><option value="M" selected>Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></label>
+          <div class="row-btns">
+            <button type="button" class="btn" id="c-copy">Copy link</button>
+            <button type="button" class="btn" id="c-download">Download PNG</button>
+            <button type="button" class="btn primary" id="c-open">Show codes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SELF-TEST ============ -->
+    <section class="view" id="view-test" role="tabpanel" aria-labelledby="tab-test" hidden>
+      <div class="card">
+        <div class="test-summary" id="test-summary">Running…</div>
+        <p class="muted">Checks this browser's code generator against the official test vectors from
+          <a href="https://www.rfc-editor.org/rfc/rfc4226#appendix-D" rel="noopener noreferrer">RFC 4226</a> (HOTP) and
+          <a href="https://www.rfc-editor.org/rfc/rfc6238#appendix-B" rel="noopener noreferrer">RFC 6238</a> (TOTP with SHA-1, SHA-256 and SHA-512).</p>
+        <div class="table-wrap">
+          <table class="mono" id="test-table">
+            <thead><tr><th>Standard</th><th>Algorithm</th><th>Input</th><th>Expected</th><th>Got</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Privacy and how it works</h2>
+        <ul class="bullets">
+          <li>Codes are made with your browser's built-in Web Crypto, from your secret and the current time (or counter).</li>
+          <li>The page is locked down by a Content Security Policy that blocks all network requests, so nothing you type can be sent anywhere.</li>
+          <li>Nothing is saved. Close or reload the tab and the secret is gone. Only your light or dark theme choice is remembered.</li>
+          <li>Spellcheck and autofill are turned off on secret fields, so browser cloud spellcheckers never see them.</li>
+          <li>The camera feed and any image you scan stay on this device.</li>
+          <li>To use it offline, download the repository and open <span class="mono">index.html</span>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/adriankylam/2fa-toolkit" rel="noopener noreferrer">Source on GitHub</a>
+    <span aria-hidden="true">·</span>
+    <span>Originally based on 2FA-Solver by Yuthan K. QR library by nuintun. MIT licensed.</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/otp.2.0.0.js"></script>
+  <script src="js/app.2.0.0.js"></script>
+</body>
 </html>
