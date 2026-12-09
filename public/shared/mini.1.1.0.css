@@ -1,0 +1,274 @@
+/*
+ * Mini-apps shared stylesheet v1.1.0
+ * Master copy: github.com/adriankylam/mini-apps-shared. Do not edit an app's
+ * copy directly; change the master, bump the version in the file name, and run
+ * the sync script.
+ *
+ * Provides:
+ *   - colour tokens (--mini-*) for light and dark, switched by
+ *     <html data-theme="light|dark"> or the system setting when unset
+ *   - the site bar (.mini-bar) with the adrianlam.com dog link, theme button
+ *     and keyboard-shortcuts button; hidden on phone-sized screens
+ *   - the keyboard shortcuts dialog (.mini-help), opened with ?
+ * Apps map their own variables onto the tokens and keep their own character.
+ */
+
+:root {
+  --mini-bg: #f5f6f8;
+  --mini-surface: #ffffff;
+  --mini-surface-2: #eef0f3;
+  --mini-text: #1f2933;
+  --mini-muted: #5b6270; /* 5.1:1 or better on every light surface */
+  --mini-line: #d9dee5;
+  --mini-accent: #3b6fd8;
+  --mini-accent-hover: #3462c4;
+  --mini-accent-text: #ffffff;
+  --mini-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 4px 12px rgb(16 24 40 / .06);
+  --mini-radius: 10px;
+  --mini-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mini-bar-h: 40px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mini-bg: #111418;
+    --mini-surface: #1a1e25;
+    --mini-surface-2: #242a33;
+    --mini-text: #e6e8eb;
+    --mini-muted: #9aa1ad;
+    --mini-line: #2f3640;
+    --mini-accent: #6b9bf0;
+    --mini-accent-hover: #86aef3;
+    --mini-accent-text: #0b1220;
+    --mini-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 12px rgb(0 0 0 / .3);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --mini-bg: #111418;
+  --mini-surface: #1a1e25;
+  --mini-surface-2: #242a33;
+  --mini-text: #e6e8eb;
+  --mini-muted: #9aa1ad;
+  --mini-line: #2f3640;
+  --mini-accent: #6b9bf0;
+  --mini-accent-hover: #86aef3;
+  --mini-accent-text: #0b1220;
+  --mini-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 12px rgb(0 0 0 / .3);
+  color-scheme: dark;
+}
+
+/* ---- Site bar ---------------------------------------------------------- */
+
+.mini-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: calc(var(--mini-bar-h) + env(safe-area-inset-top, 0px));
+  flex: none;
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--mini-line);
+  background: var(--mini-surface);
+  color: var(--mini-muted);
+  font: 500 13px/1 var(--mini-font);
+}
+
+.mini-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mini-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.mini-home:hover { color: var(--mini-text); }
+
+.mini-mark {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff url("mini-dog.1.1.0.webp") center / 100% no-repeat;
+  box-shadow: 0 0 0 1px var(--mini-line);
+  font-size: 0; /* hides any old "AL" text */
+}
+
+.mini-sep { opacity: .6; }
+.mini-app {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mini-text);
+  font-weight: 600;
+}
+
+.mini-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+
+.mini-keys {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--mini-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1 var(--mini-font);
+  cursor: pointer;
+}
+.mini-keys:hover { color: var(--mini-text); border-color: var(--mini-muted); }
+/* Shortcuts need a keyboard: hide the button where there is only touch. */
+@media (hover: none) and (pointer: coarse) { .mini-keys { display: none; } }
+
+.mini-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--mini-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mini-theme:hover { color: var(--mini-text); border-color: var(--mini-muted); }
+.mini-theme svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mini-theme .mini-fill { fill: currentColor; stroke: none; }
+.mini-theme [data-icon] { display: none; }
+.mini-theme[data-mode="system"] [data-icon="system"],
+.mini-theme[data-mode="light"] [data-icon="light"],
+.mini-theme[data-mode="dark"] [data-icon="dark"] { display: block; }
+
+.mini-bar a:focus-visible,
+.mini-bar button:focus-visible {
+  outline: 2px solid var(--mini-accent);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the label goes; the icon and its tooltip stay. */
+@media (max-width: 420px) {
+  .mini-theme-label { display: none; }
+  .mini-theme { width: 30px; padding: 0; justify-content: center; }
+}
+
+/* ---- Phones: no site bar --------------------------------------------- */
+
+/* On phone-sized screens the app gets the whole height. The theme follows the
+   saved choice or the system setting. */
+@media (max-width: 640px) {
+  :root { --mini-bar-h: 0px; }
+  .mini-bar { display: none; }
+}
+
+/* ---- Keyboard shortcuts dialog ------------------------------------------ */
+
+.mini-help {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--mini-line);
+  border-radius: 14px;
+  background: var(--mini-surface);
+  color: var(--mini-text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .25);
+  font: 14px/1.45 var(--mini-font);
+}
+.mini-help::backdrop { background: rgb(15 18 24 / .45); }
+.mini-help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 10px 20px;
+}
+.mini-help-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.mini-help-close {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mini-muted);
+  font: 20px/1 var(--mini-font);
+  cursor: pointer;
+}
+.mini-help-close:hover { background: var(--mini-surface-2); color: var(--mini-text); }
+.mini-help-body { padding: 0 20px 16px; }
+.mini-help h3 {
+  margin: 14px 0 6px;
+  color: var(--mini-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.mini-help h3:first-child { margin-top: 0; }
+.mini-help dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 7px 16px;
+  margin: 0;
+}
+.mini-help dt { white-space: nowrap; }
+.mini-help dd { margin: 0; color: var(--mini-text); }
+.mini-help kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 3px;
+  padding: 2px 6px;
+  border: 1px solid var(--mini-line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--mini-surface-2);
+  color: var(--mini-text);
+  font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+}
+.mini-help-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--mini-line);
+  color: var(--mini-muted);
+  font-size: 13px;
+}
+.mini-help-about a { color: inherit; }
+.mini-help-about a:hover { color: var(--mini-text); }
+.mini-help-about span { flex-basis: 100%; }
+.mini-help a:focus-visible,
+.mini-help button:focus-visible { outline: 2px solid var(--mini-accent); outline-offset: 2px; }
+
+@media print {
+  .mini-bar, .mini-help { display: none; }
+}
