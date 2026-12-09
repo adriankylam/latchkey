@@ -1,0 +1,10 @@
+{
+  "name": "latchkey",
+  "private": true,
+  "description": "Passwords and 2FA codes, made and checked in your browser. No build step: serve public/ with any static server.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "start": "python3 -m http.server 8080 -d public"
+  }
+}
