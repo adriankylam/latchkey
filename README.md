@@ -21,20 +21,45 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks, no network request
 
 ## Use offline
 
-Download or clone the repository and open `index.html`. It works from a local file.
+Download or clone the repository and open `public/index.html`. It works from a local file.
 
 ## Files
 
 ```
-index.html
-css/app.<version>.css
-js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
-js/app.<version>.js     user interface
-js/theme.<version>.js   applies the saved theme before first paint
-vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
+wrangler.jsonc                 Cloudflare Workers config (static assets only)
+public/index.html
+public/_headers                security and cache headers for Cloudflare
+public/css/app.<version>.css
+public/js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
+public/js/app.<version>.js     user interface
+public/js/theme.<version>.js   applies the saved theme before first paint
+public/vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
 ```
 
-Asset file names include the version so browsers and GitHub Pages never serve a stale copy after an update. When you change a file, bump its version in the name and in `index.html`.
+Asset file names include the version so browsers and CDNs never serve a stale copy after an update. When you change a file, bump its version in the file name and in `index.html`. `_headers` caches versioned assets for a year and makes browsers recheck `index.html` on every visit.
+
+## Deploy to Cloudflare Workers
+
+The site is a static-assets-only Worker. There is no build step and no Worker script.
+
+**From the Cloudflare dashboard (deploys on every push to `main`):**
+
+1. Go to **Workers & Pages** → **Create** → **Import a repository**.
+2. Connect GitHub if asked, and give Cloudflare access to `2fa-toolkit`.
+3. Leave the build command empty. Keep the deploy command as `npx wrangler deploy`.
+4. Click **Deploy**. The site appears at `https://2fa-toolkit.<your-subdomain>.workers.dev`.
+5. Optional: under the Worker's **Settings** → **Domains & Routes**, add a custom domain.
+
+**From your computer:**
+
+```sh
+npx wrangler login
+npx wrangler deploy
+```
+
+To preview locally first, run `npx wrangler dev` and open the URL it prints.
+
+After deploying, open the **Self-test** tab to confirm that all 28 test vectors pass.
 
 ## Credits
 

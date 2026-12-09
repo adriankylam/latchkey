@@ -1,0 +1,9 @@
+{
+  // Static-only Worker: serves the files in ./public, no Worker script.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "2fa-toolkit",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./public/"
+  }
+}
