@@ -10,13 +10,13 @@ Plain HTML, CSS and JavaScript. No build step, no frameworks, no network request
 - **Scan**: read a QR code from an image file, a pasted screenshot, a dropped file, or your camera.
 - **Create**: build an `otpauth://` link and QR code for a new or existing secret, generate a random 160-bit secret, copy the link or download a PNG. There is also an "Any text" mode for ordinary QR codes.
 - **Self-test**: checks the generator against all RFC 4226 (HOTP) and RFC 6238 (TOTP with SHA-1, SHA-256 and SHA-512) test vectors in your browser.
-- Light and dark themes, and a mobile layout.
+- Light, dark and system themes, and a mobile layout.
 
 ## Privacy
 
 - Codes are computed with the browser's built-in Web Crypto API.
 - A Content Security Policy blocks every network connection, so nothing typed into the page can leave it.
-- Nothing is stored except your light or dark theme choice.
+- Nothing is stored except your theme choice.
 - Secret fields turn off spellcheck and autofill, so cloud spellcheckers never see them.
 
 ## Use offline
@@ -32,7 +32,8 @@ public/_headers                security and cache headers for Cloudflare
 public/css/app.<version>.css
 public/js/otp.<version>.js     OTP, base32 and otpauth logic, plus RFC test vectors
 public/js/app.<version>.js     user interface
-public/js/theme.<version>.js   applies the saved theme before first paint
+public/shared/                 site bar, footer, theme toggle and colours shared by Adrian's mini-apps,
+                               copied from github.com/adriankylam/mini-apps-shared (don't edit here)
 public/img/icon.<version>.svg  favicon and logo (Material Design Icons)
 public/vendor/qrcode-4.0.0.js  QR encoder and decoder by nuintun (MIT), loaded only when needed
 ```
