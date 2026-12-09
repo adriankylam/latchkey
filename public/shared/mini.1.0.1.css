@@ -1,0 +1,181 @@
+/*
+ * Mini-apps shared stylesheet v1.0.1
+ * Master copy: see SHARED.md. Do not edit an app's copy directly; change the
+ * master, bump the version in the file name, and run the sync script.
+ *
+ * Provides:
+ *   - colour tokens (--mini-*) for light and dark, switched by
+ *     <html data-theme="light|dark"> or the system setting when unset
+ *   - the site bar (.mini-bar) with the adrianlam.com link and theme button
+ *   - the footer (.mini-foot)
+ * Apps map their own variables onto the tokens and keep their own character.
+ */
+
+:root {
+  --mini-bg: #f5f6f8;
+  --mini-surface: #ffffff;
+  --mini-surface-2: #eef0f3;
+  --mini-text: #1f2933;
+  --mini-muted: #6b7280;
+  --mini-line: #d9dee5;
+  --mini-accent: #3b6fd8;
+  --mini-accent-hover: #3462c4;
+  --mini-accent-text: #ffffff;
+  --mini-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 4px 12px rgb(16 24 40 / .06);
+  --mini-radius: 10px;
+  --mini-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mini-bar-h: 40px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mini-bg: #111418;
+    --mini-surface: #1a1e25;
+    --mini-surface-2: #242a33;
+    --mini-text: #e6e8eb;
+    --mini-muted: #9aa1ad;
+    --mini-line: #2f3640;
+    --mini-accent: #6b9bf0;
+    --mini-accent-hover: #86aef3;
+    --mini-accent-text: #0b1220;
+    --mini-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 12px rgb(0 0 0 / .3);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --mini-bg: #111418;
+  --mini-surface: #1a1e25;
+  --mini-surface-2: #242a33;
+  --mini-text: #e6e8eb;
+  --mini-muted: #9aa1ad;
+  --mini-line: #2f3640;
+  --mini-accent: #6b9bf0;
+  --mini-accent-hover: #86aef3;
+  --mini-accent-text: #0b1220;
+  --mini-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 4px 12px rgb(0 0 0 / .3);
+  color-scheme: dark;
+}
+
+/* ---- Site bar ---------------------------------------------------------- */
+
+.mini-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: calc(var(--mini-bar-h) + env(safe-area-inset-top, 0px));
+  flex: none;
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--mini-line);
+  background: var(--mini-surface);
+  color: var(--mini-muted);
+  font: 500 13px/1 var(--mini-font);
+}
+
+.mini-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mini-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.mini-home:hover { color: var(--mini-text); }
+
+.mini-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--mini-accent);
+  color: var(--mini-accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.mini-sep { opacity: .6; }
+.mini-app {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mini-text);
+  font-weight: 600;
+}
+
+.mini-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--mini-line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mini-theme:hover { color: var(--mini-text); border-color: var(--mini-muted); }
+.mini-theme svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mini-theme .mini-fill { fill: currentColor; stroke: none; }
+.mini-theme [data-icon] { display: none; }
+.mini-theme[data-mode="system"] [data-icon="system"],
+.mini-theme[data-mode="light"] [data-icon="light"],
+.mini-theme[data-mode="dark"] [data-icon="dark"] { display: block; }
+
+.mini-bar a:focus-visible,
+.mini-bar button:focus-visible,
+.mini-foot a:focus-visible {
+  outline: 2px solid var(--mini-accent);
+  outline-offset: 2px;
+}
+
+/* On narrow screens the label goes; the icon and its tooltip stay. */
+@media (max-width: 420px) {
+  .mini-theme-label { display: none; }
+  .mini-theme { width: 30px; padding: 0; justify-content: center; }
+}
+
+/* ---- Footer ------------------------------------------------------------ */
+
+.mini-foot {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+  color: var(--mini-muted);
+  font: 13px/1.5 var(--mini-font);
+  text-align: center;
+}
+.mini-foot a { color: inherit; }
+.mini-foot a:hover { color: var(--mini-text); }
+.mini-foot > * + *::before { content: "·"; margin-right: 10px; opacity: .7; }
+.mini-foot.mini-compact { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); font-size: 12px; }
+
+@media print {
+  .mini-bar, .mini-foot { display: none; }
+}

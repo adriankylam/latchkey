@@ -1,4 +1,4 @@
-/* 2FA Toolkit v2.0.0: user interface. */
+/* 2FA Toolkit v2.1.0: user interface. */
 (function () {
   'use strict';
 
@@ -99,7 +99,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Navigation and theme                                                */
+  /* Navigation                                                          */
   /* ------------------------------------------------------------------ */
 
   var VIEWS = ['code', 'scan', 'create', 'test'];
@@ -141,14 +141,7 @@
     }
   });
 
-  $('theme-toggle').addEventListener('click', function () {
-    var root = document.documentElement;
-    var current = root.getAttribute('data-theme') ||
-      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    var next = current === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem('2fa-toolkit-theme', next); } catch (e) { /* ignore */ }
-  });
+  // The theme toggle is in the shared site bar (shared/mini.*.js).
 
   if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('paste-key').textContent = '⌘';
 
