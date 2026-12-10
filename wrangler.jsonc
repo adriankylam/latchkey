@@ -5,6 +5,9 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "latchkey",
   "compatibility_date": "2026-12-09",
+  // Serve only on the custom domain: no *.workers.dev address or preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./public/",
     "html_handling": "auto-trailing-slash",
