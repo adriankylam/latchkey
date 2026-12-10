@@ -1,4 +1,4 @@
-/* Latchkey 1.1.1: the header parts both pages share (name and the
+/* Latchkey 1.1.2: the header parts both pages share (name and the
    Passwords / 2FA switch), so moving between them doesn't shift anything.
    Loaded after each page's own stylesheet. Colours come from the shared
    stylesheet (adrianlam.com/shared/1/mini.css). */
@@ -17,6 +17,12 @@
 .lk-switch a:hover { color: var(--mini-text); background: var(--mini-bg); }
 .lk-switch a[aria-current="page"] { color: var(--mini-text); background: var(--mini-bg); box-shadow: inset 0 0 0 1px var(--mini-line); }
 .lk-switch a:focus-visible, .lk-brand a:focus-visible { outline: 2px solid var(--mini-accent); outline-offset: 2px; }
+
+/* No site bar: the app switcher sits over the top-right corner, so the
+   switch keeps clear of it once the screen is too narrow for it to fit beside. */
+@media (max-width: 830px) {
+  .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
+}
 
 /* Phones: the switch keeps clear of the app switcher in the top-right corner. */
 @media (max-width: 640px) {

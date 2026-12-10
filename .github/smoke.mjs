@@ -49,10 +49,11 @@ for (const pagePath of pages) for (const [name, opts] of Object.entries(views)) 
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
     await page.goto(url, { waitUntil: 'networkidle' });
     const tag = `${pagePath || '/'} ${name}/${colorScheme}`;
-    const bar = await page.locator('.mini-bar').first();
-    const barShown = (await bar.count()) && (await bar.isVisible());
-    if (name === 'desktop' && !barShown) failures.push(`${tag}: site bar is not visible`);
-    if (name === 'phone' && barShown) failures.push(`${tag}: site bar should be hidden on a phone`);
+    // No site bar (Adrian asked for no header): the theme and shortcuts
+    // buttons live in a row at the bottom of the app switcher instead.
+    if (await page.locator('.mini-bar').count()) failures.push(`${tag}: the site bar is back on the page`);
+    if (!(await page.locator('.mini-apps .mini-apps-tools [data-mini-theme]').count())) failures.push(`${tag}: theme button missing from the app switcher`);
+    if (!(await page.locator('.mini-apps .mini-apps-tools [data-mini-help]').count())) failures.push(`${tag}: shortcuts button missing from the app switcher`);
     if (await page.locator('.mini-foot').count()) failures.push(`${tag}: old footer is still on the page`);
     if (name === 'desktop') {
       await page.keyboard.press('Escape');
