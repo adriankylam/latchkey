@@ -1,6 +1,6 @@
 # Shared mini-app files
 
-These files are copied in from the master copy of the shared template by its
-`sync.sh` script. Don't edit them here: change the master copy, bump the version
-in the file names, and sync again. See the master copy's `SHARED.md` for the
-conventions and the HTML to paste into a page.
+The script here is copied in from the master copy of the shared template
+(github.com/adriankylam/mini-apps-shared) by its `sync.sh`. Don't edit it here.
+The shared stylesheet is not copied: the page links the live one at
+https://adrianlam.com/shared/1/mini.css, edited in the adrianlam.com repo.
