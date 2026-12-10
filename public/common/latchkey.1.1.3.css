@@ -1,4 +1,4 @@
-/* Latchkey 1.1.2: the header parts both pages share (name and the
+/* Latchkey 1.1.3: the header parts both pages share (icon + name and the
    Passwords / 2FA switch), so moving between them doesn't shift anything.
    Loaded after each page's own stylesheet. Colours come from the shared
    stylesheet (adrianlam.com/shared/1/mini.css). */
