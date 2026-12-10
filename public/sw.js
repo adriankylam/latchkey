@@ -1,25 +1,29 @@
 // Latchkey offline support. Both tools (Passwords and 2FA) are cached on
 // install, so the whole app works without a connection. Requests to other
 // origins (the Have I Been Pwned breach check on the Passwords page) are never
-// intercepted or cached. The 2FA page makes no requests beyond its own files.
+// intercepted or cached, except the shared stylesheet, which is live on
+// adrianlam.com: it goes to the network first and falls back to the copy from
+// the last visit. The app switcher's list (adrianlam.com/apps/) is a frame and
+// is never cached here. The 2FA page makes no other requests beyond its own files.
 //
 // Paths with a version in them (assets/<version>/, name.<version>.ext,
 // shared/, icons/*.vN.*) never change, so they come from the cache. Everything
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.1.2';
+const VERSION = 'latchkey-1.2.0';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',
-  'shared/mini.1.1.0.css', 'shared/mini.1.1.0.js', 'shared/mini-dog.1.1.0.webp',
-  'common/latchkey.1.1.0.css', 'common/latchkey.1.1.0.js', 'common/latchkey.1.1.0.svg',
+  'shared/mini.1.2.0.js',
+  'common/latchkey.1.1.1.css', 'common/latchkey.1.1.0.js',
   'icons/icon.v4.svg', 'icons/favicon.v4.ico', 'icons/apple-touch-icon.v4.png', 'icons/icon-192.v4.png', 'icons/icon-512.v4.png', 'icons/maskable-512.v4.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
   PW + 'strength.js', PW + 'adjacency.js', PW + 'policy.js', PW + 'hibp.js',
   'passwords/data/passwords.txt', 'passwords/data/english.txt', 'passwords/data/names.txt', 'passwords/data/eff-large.txt',
   '2fa/css/app.2.1.1.css', '2fa/js/otp.2.0.0.js', '2fa/js/app.2.1.0.js', '2fa/vendor/qrcode-4.0.0.js',
 ];
+const SHARED_CSS = 'https://adrianlam.com/shared/1/mini.css';
 const VERSIONED = /^(passwords\/assets\/|shared\/|common\/|icons\/|2fa\/(css|js|vendor)\/)/;
 
 self.addEventListener('install', (event) => {
@@ -37,6 +41,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
+  if (req.method === 'GET' && url.href === SHARED_CSS) {
+    event.respondWith(caches.open(VERSION).then((cache) =>
+      fetch(req).then((res) => { if (res.ok || res.type === 'opaque') cache.put(SHARED_CSS, res.clone()); return res; })
+        .catch(async () => (await cache.match(SHARED_CSS)) ?? Response.error())));
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
 

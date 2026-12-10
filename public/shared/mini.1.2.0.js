@@ -1,11 +1,11 @@
 /*
- * Mini-apps shared script v1.1.0
+ * Mini-apps shared script v1.2.0
  * Master copy: github.com/adriankylam/mini-apps-shared. Do not edit an app's
  * copy directly.
  *
  * Load it in <head> as a normal (not module, not deferred) script so the saved
  * theme is applied before first paint:
- *   <script src="shared/mini.1.1.0.js"></script>
+ *   <script src="shared/mini.1.2.0.js"></script>
  * Optional: data-legacy-key="app:settings" migrates a theme the app saved
  * before it used this script (a "light"/"dark" string, or JSON with .theme).
  *
@@ -33,6 +33,16 @@
  *   }</script>
  * Keys are split on spaces into separate <kbd>s; "+" joins a chord ("Ctrl+L").
  * API: MiniHelp.open(), MiniHelp.close(), MiniHelp.add(group, rows).
+ * Since 1.2.0 the dialog shows no source link (Adrian asked for no GitHub
+ * links in the apps); a "source" field in #mini-help is ignored.
+ *
+ * App switcher (details.mini-apps, styled by the live shared stylesheet
+ * https://adrianlam.com/shared/1/mini.css): closes on Escape and on a click
+ * outside, sizes its iframe to the height the menu page reports (messages
+ * are only accepted from that iframe and carry only a number), tells the
+ * menu whether the app shows light or dark, and shows
+ * the .mini-apps-offline note instead of the iframe when offline.
+ * ?solo in the URL sets <html data-mini-solo>, which hides the switcher.
  */
 (function () {
   'use strict';
@@ -176,11 +186,6 @@
     dialog.appendChild(body);
 
     var about = make('p', 'mini-help-about');
-    if (help.source) {
-      var src = make('a', '', 'Source on GitHub');
-      src.href = help.source; src.rel = 'noopener noreferrer';
-      about.appendChild(src);
-    }
     var home = make('a', '', 'More at adrianlam.com');
     home.href = 'https://adrianlam.com/';
     about.appendChild(home);
@@ -233,6 +238,74 @@
     if (e.key === KEY || e.key === null) { mode = read(); apply(true); }
   });
 
+  // Header-less links (?solo) hide the app switcher, like the site bar.
+  try {
+    if (new URLSearchParams(location.search).has('solo')) root.setAttribute('data-mini-solo', '');
+  } catch (e) { /* very old browser: keep the switcher */ }
+
+  // ---- App switcher -------------------------------------------------------
+
+  function wireApps() {
+    var all = document.querySelectorAll('details.mini-apps');
+    if (!all.length) return;
+
+    function closeAll(except) {
+      for (var i = 0; i < all.length; i++) if (all[i] !== except) all[i].open = false;
+    }
+
+    Array.prototype.forEach.call(all, function (apps) {
+      var frame = apps.querySelector('iframe');
+      apps.addEventListener('toggle', function () {
+        if (!apps.open) return;
+        closeAll(apps);
+        apps.classList.toggle('is-offline', navigator.onLine === false);
+        // Ask the menu page for its height in case its first report was missed.
+        if (frame && frame.contentWindow) {
+          try { frame.contentWindow.postMessage({ type: 'adrianlam:apps-size?' }, '*'); } catch (e) { /* not loaded yet */ }
+        }
+      });
+    });
+
+    // Tell each menu which theme the app shows, so it matches a forced
+    // light or dark choice (the system setting reaches it on its own).
+    function sendTheme(frame) {
+      if (!frame || !frame.contentWindow) return;
+      var theme = root.getAttribute('data-theme') || 'system';
+      try { frame.contentWindow.postMessage({ type: 'adrianlam:apps-theme', theme: theme }, '*'); } catch (e) { /* not loaded yet */ }
+    }
+    document.addEventListener('mini:theme', function () {
+      for (var i = 0; i < all.length; i++) sendTheme(all[i].querySelector('iframe'));
+    });
+
+    window.addEventListener('message', function (e) {
+      var data = e.data;
+      if (!data || typeof data !== 'object') return;
+      for (var i = 0; i < all.length; i++) {
+        var frame = all[i].querySelector('iframe');
+        if (!frame || e.source !== frame.contentWindow) continue;
+        if (data.type === 'adrianlam:apps-size') {
+          sendTheme(frame);
+          var h = Number(data.height);
+          if (h >= 40 && h <= 1000) all[i].style.setProperty('--mini-apps-h', Math.ceil(h) + 'px');
+        } else if (data.type === 'adrianlam:apps-close') {
+          all[i].open = false;
+          all[i].querySelector('summary').focus();
+        }
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      for (var i = 0; i < all.length; i++) if (all[i].open && !all[i].contains(e.target)) all[i].open = false;
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].open) { all[i].open = false; all[i].querySelector('summary').focus(); }
+      }
+    });
+  }
+
   function wire() {
     document.addEventListener('click', function (e) {
       var target = e.target && e.target.closest ? e.target.closest('[data-mini-theme], [data-mini-help]') : null;
@@ -249,6 +322,7 @@
       openHelp();
     });
     loadHelp();
+    wireApps();
     apply(false);
   }
 

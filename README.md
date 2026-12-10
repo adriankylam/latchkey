@@ -7,7 +7,7 @@ Latchkey combines two earlier apps, PassCheck and 2FA Toolkit, in one installabl
 | Page | Tabs | Network |
 | --- | --- | --- |
 | `/passwords/` | Generate, Check, Privacy | This site, plus `api.pwnedpasswords.com` for the optional breach check |
-| `/2fa/` | Code, Scan, Create, Self-test | **None** (`connect-src 'none'`) |
+| `/2fa/` | Code, Scan, Create, Self-test | **No data sent** (`connect-src 'none'`); only loads the shared stylesheet (and, when opened, the app switcher's list) from adrianlam.com |
 
 They are separate pages so each keeps its own Content Security Policy: the 2FA page can't contact any server. The header switch (or <kbd>S</kbd>) moves between them, and `/` opens Passwords.
 
@@ -46,7 +46,7 @@ npm install --no-save playwright-core
 node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/
 ```
 
-The smoke test opens both pages in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin, and checks the <kbd>S</kbd> switch and `?solo` links. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push.
+The smoke test opens both pages in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin except the shared stylesheet and app list on adrianlam.com, checks the app switcher's position, and checks the <kbd>S</kbd> switch and `?solo` links. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push.
 
 ## Deploy
 
