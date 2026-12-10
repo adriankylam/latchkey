@@ -8,7 +8,7 @@
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.1.0';
+const VERSION = 'latchkey-1.1.1';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',

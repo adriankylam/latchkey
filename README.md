@@ -79,7 +79,7 @@ Every CSS and JS file has a version in its path, and those paths are cached for 
 
 ## Deploy
 
-A static-assets-only Worker, deployed by Workers Builds on every push to `main` (build command empty, deploy command `npx wrangler deploy`). Workers Builds doesn't build PR branches, so check a branch with `npx wrangler deploy --dry-run`. The Worker is still named `2fa-toolkit`; rename it in the dashboard and in `wrangler.jsonc` together.
+A static-assets-only Worker, deployed by Workers Builds on every push to `main` (build command empty, deploy command `npx wrangler deploy`). Workers Builds doesn't build PR branches, so check a branch with `npx wrangler deploy --dry-run`. The repo was renamed from `2fa-toolkit` to `latchkey` (10 Dec 2026; GitHub redirects the old name). The Worker is still named `2fa-toolkit`; rename it in the dashboard and in `wrangler.jsonc` together.
 
 ## Tests on every push
 
