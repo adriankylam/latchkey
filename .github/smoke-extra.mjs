@@ -2,11 +2,15 @@
 //  - 2FA: the Self-test tab must pass every RFC vector, and the page must not
 //    request anything from another origin apart from the shared stylesheet on
 //    adrianlam.com (and the app switcher's list, a frame, only when opened).
-//  - Both: the app switcher sits in the top-right corner, the header switch
+//  - Both: the Latchkey icon + name links home, the app switcher sits in the
+//    top-right corner, the header switch
 //    leads to the other tool, and ?solo hides the header and the switcher.
 const SHARED = ['https://adrianlam.com/shared/1/mini.css', 'https://adrianlam.com/apps/'];
 export default async function (page, { name, colorScheme, pagePath, fail }) {
-  if (await page.locator('.lk-brand img').count()) fail('the logo next to the name should be gone');
+  const icon = page.locator('.lk-brand img.mini-brand-icon');
+  if (!(await icon.isVisible())) fail('the Latchkey icon is not shown beside the name');
+  else if (!(await icon.evaluate((img) => img.complete && img.naturalWidth > 0))) fail('the Latchkey icon did not load');
+  if (!(await page.locator('.lk-brand a').evaluate((a) => a.href.endsWith('/passwords/')))) fail('the Latchkey icon + name should link to the Latchkey home page');
   const apps = await page.locator('.mini-apps > summary').boundingBox();
   if (!apps || Math.round(apps.y) !== 4 || Math.round(page.viewportSize().width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
   if (name !== 'desktop' || colorScheme !== 'light') return;
