@@ -11,7 +11,7 @@ Latchkey combines two earlier apps, **PassCheck** and **2FA Toolkit**, under one
 | Page | Tabs | Network |
 | --- | --- | --- |
 | `/passwords/` | Generate, Check, Privacy | This site, plus `api.pwnedpasswords.com` for the optional breach check |
-| `/2fa/` | Code, Scan, Create, Self-test | **None.** `connect-src 'none'` |
+| `/2fa/` | Code, Scan, Create, Self-test | **No data sent.** `connect-src 'none'`; only loads the shared stylesheet (and, when opened, the app switcher's list) from adrianlam.com |
 
 They are separate pages, not tabs on one page, so each keeps its own Content Security Policy. The 2FA page still can't contact any server, even though the Passwords page may talk to Have I Been Pwned. The header switch (or <kbd>S</kbd>) moves between them. `/` opens Passwords.
 
@@ -67,8 +67,9 @@ public/2fa/js/app.<version>.js    2FA user interface
 public/2fa/css/app.<version>.css
 public/2fa/vendor/qrcode-4.0.0.js QR encoder and decoder by nuintun (MIT), loaded only when needed
 public/common/latchkey.<version>.*  header brand, Passwords/2FA switch, S shortcut, service worker registration
-public/shared/                    site bar, ? dialog, theme toggle and colours shared by Adrian's mini-apps,
-                                  copied from github.com/adriankylam/mini-apps-shared (don't edit here)
+public/shared/                    script for the site bar, ? dialog, theme toggle and app switcher, copied
+                                  from github.com/adriankylam/mini-apps-shared (don't edit here). The shared
+                                  stylesheet is the live one at adrianlam.com/shared/1/mini.css
 public/icons/                     the adrianlam.com dog with the Latchkey key badge
 tests/logic.test.mjs              unit tests for the Passwords logic
 ```
@@ -83,7 +84,7 @@ A static-assets-only Worker, deployed by Workers Builds on every push to `main` 
 
 ## Tests on every push
 
-`.github/workflows/test.yml` runs the unit tests (`npm test`), then `.github/smoke.mjs`, which opens both pages in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. `.github/smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin, and checks the <kbd>S</kbd> switch and `?solo` links. Locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/` (set `CHROME_PATH` if Chrome isn't in the usual place).
+`.github/workflows/test.yml` runs the unit tests (`npm test`), then `.github/smoke.mjs`, which opens both pages in headless Chrome at desktop and phone sizes, in light and dark, and fails on any console error. `.github/smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin except the shared stylesheet and app list on adrianlam.com, checks the app switcher's position, and checks the <kbd>S</kbd> switch and `?solo` links. Locally: `npm install --no-save playwright-core`, then `node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/` (set `CHROME_PATH` if Chrome isn't in the usual place).
 
 ## Credits
 

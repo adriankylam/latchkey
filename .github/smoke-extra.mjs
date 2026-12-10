@@ -1,12 +1,19 @@
 // Extra smoke checks for Latchkey.
 //  - 2FA: the Self-test tab must pass every RFC vector, and the page must not
-//    request anything from another origin.
-//  - Both: the header switch leads to the other tool, and ?solo hides the header.
+//    request anything from another origin apart from the shared stylesheet on
+//    adrianlam.com (and the app switcher's list, a frame, only when opened).
+//  - Both: the app switcher sits in the top-right corner, the header switch
+//    leads to the other tool, and ?solo hides the header and the switcher.
+const SHARED = ['https://adrianlam.com/shared/1/mini.css', 'https://adrianlam.com/apps/'];
 export default async function (page, { name, colorScheme, pagePath, fail }) {
+  if (await page.locator('.lk-brand img').count()) fail('the logo next to the name should be gone');
+  const apps = await page.locator('.mini-apps > summary').boundingBox();
+  if (!apps || Math.round(apps.y) !== 4 || Math.round(page.viewportSize().width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
   if (name !== 'desktop' || colorScheme !== 'light') return;
   const origin = new URL(page.url()).origin;
   const foreign = [];
-  page.on('request', (r) => { if (!r.url().startsWith(origin) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) foreign.push(r.url()); });
+  const own = (u) => u.startsWith(origin) || u.startsWith('data:') || u.startsWith('blob:') || SHARED.includes(u);
+  page.on('request', (r) => { if (!own(r.url())) foreign.push(r.url()); });
 
   if (pagePath === '2fa/') {
     await page.click('#tab-test');
@@ -16,7 +23,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
     await page.click('#tab-code');
     await page.click('#try-demo');
     if (!/\d/.test(await page.textContent('#code'))) fail('demo key did not show a code');
-    foreign.push(...await page.evaluate((o) => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => !u.startsWith(o)), origin));
+    foreign.push(...await page.evaluate((o) => performance.getEntriesByType('resource').map((e) => e.name), origin).then((all) => all.filter((u) => !own(u))));
     if (foreign.length) fail(`2FA page contacted another origin: ${foreign.join(', ')}`);
   }
 
@@ -24,7 +31,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   const tab = pagePath === '2fa/' ? 'scan' : 'check';
   const view = pagePath === '2fa/' ? '#view-scan' : '#panel-check';
   await page.goto(page.url().split(/[?#]/)[0] + '?solo#' + tab, { waitUntil: 'networkidle' });
-  for (const sel of ['.mini-bar', '.lk-switch', '.lk-brand', '[role="tablist"]']) {
+  for (const sel of ['.mini-bar', '.mini-apps', '.lk-switch', '.lk-brand', '[role="tablist"]']) {
     if (await page.locator(sel).first().isVisible()) fail(`?solo: ${sel} should be hidden`);
   }
   if (!(await page.locator(view).isVisible())) fail(`?solo#${tab}: ${view} is not showing`);

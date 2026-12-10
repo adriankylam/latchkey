@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
@@ -13,10 +13,10 @@
   <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
   <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
-  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
-  <script src="../shared/mini.1.1.0.js" data-legacy-key="2fa-toolkit-theme"></script>
+  <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
+  <script src="../shared/mini.1.2.0.js" data-legacy-key="2fa-toolkit-theme"></script>
   <link rel="stylesheet" href="css/app.2.1.1.css">
-  <link rel="stylesheet" href="../common/latchkey.1.1.0.css">
+  <link rel="stylesheet" href="../common/latchkey.1.1.1.css">
   <script src="../common/latchkey.1.1.0.js"></script>
 </head>
 <body>
@@ -36,9 +36,16 @@
       </button>
     </div>
   </div>
+  <details class="mini-apps mini-apps--corner">
+    <summary aria-label="Apps" title="Apps"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="15" cy="3" r="1.8"/><circle cx="3" cy="9" r="1.8"/><circle cx="9" cy="9" r="1.8"/><circle cx="15" cy="9" r="1.8"/><circle cx="3" cy="15" r="1.8"/><circle cx="9" cy="15" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></summary>
+    <div class="mini-apps-menu">
+      <iframe src="https://adrianlam.com/apps/" title="Apps" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="mini-apps-offline">You're offline. The app list needs a connection.</p>
+    </div>
+  </details>
 
   <header class="topbar">
-    <h1 class="brand lk-brand"><a href="../passwords/"><img src="../common/latchkey.1.1.0.svg" alt="" width="28" height="28"><span>Latchkey</span></a></h1>
+    <h1 class="brand lk-brand"><a href="../passwords/"><span>Latchkey</span></a></h1>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" id="tab-code" aria-controls="view-code" data-view="code">Code</button>
       <button role="tab" id="tab-scan" aria-controls="view-scan" data-view="scan">Scan</button>
@@ -244,7 +251,7 @@
         <h2 class="card-title">Privacy and how it works</h2>
         <ul class="bullets">
           <li>Codes are made with your browser's built-in Web Crypto, from your secret and the current time (or counter).</li>
-          <li>The page is locked down by a Content Security Policy that blocks all network requests, so nothing you type can be sent anywhere.</li>
+          <li>The page is locked down by a Content Security Policy that blocks it from sending data to any server, so nothing you type can be sent anywhere. The only outside files it loads are the shared stylesheet and app list from adrianlam.com.</li>
           <li>Nothing is saved. Close or reload the tab and the secret is gone. Only your light or dark theme choice is remembered.</li>
           <li>Spellcheck and autofill are turned off on secret fields, so browser cloud spellcheckers never see them.</li>
           <li>The camera feed and any image you scan stay on this device.</li>
@@ -268,7 +275,6 @@
         ["S", "Switch to passwords"]
       ]]
     ],
-    "source": "https://github.com/adriankylam/latchkey",
     "credits": "Originally based on 2FA-Solver by Yuthan K. QR library by nuintun. MIT licensed."
   }</script>
 </body>

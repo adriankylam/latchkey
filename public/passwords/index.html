@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Generate strong passwords and passphrases, check how guessable a password is, and see if it appeared in a data breach. Everything runs in your browser.">
   <meta name="color-scheme" content="light dark">
@@ -13,10 +13,10 @@
   <link rel="icon" href="../icons/favicon.v3.ico" sizes="32x32">
   <link rel="icon" href="../icons/icon.v3.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v3.png">
-  <link rel="stylesheet" href="../shared/mini.1.1.0.css">
-  <script src="../shared/mini.1.1.0.js" data-legacy-key="passcheck:settings"></script>
+  <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
+  <script src="../shared/mini.1.2.0.js" data-legacy-key="passcheck:settings"></script>
   <link rel="stylesheet" href="assets/2.3.1/style.css">
-  <link rel="stylesheet" href="../common/latchkey.1.1.0.css">
+  <link rel="stylesheet" href="../common/latchkey.1.1.1.css">
   <script src="../common/latchkey.1.1.0.js"></script>
   <script src="assets/2.3.1/load-check.js"></script>
   <script type="module" src="assets/2.3.1/app.js"></script>
@@ -41,9 +41,16 @@
       </button>
     </div>
   </div>
+  <details class="mini-apps mini-apps--corner">
+    <summary aria-label="Apps" title="Apps"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="15" cy="3" r="1.8"/><circle cx="3" cy="9" r="1.8"/><circle cx="9" cy="9" r="1.8"/><circle cx="15" cy="9" r="1.8"/><circle cx="3" cy="15" r="1.8"/><circle cx="9" cy="15" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></summary>
+    <div class="mini-apps-menu">
+      <iframe src="https://adrianlam.com/apps/" title="Apps" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p class="mini-apps-offline">You're offline. The app list needs a connection.</p>
+    </div>
+  </details>
 
   <header class="top">
-    <h1 class="brand lk-brand"><a href="../passwords/"><img src="../common/latchkey.1.1.0.svg" alt="" width="28" height="28"><span>Latchkey</span></a></h1>
+    <h1 class="brand lk-brand"><a href="../passwords/"><span>Latchkey</span></a></h1>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" id="tab-generate" aria-controls="panel-generate" aria-selected="true">Generate</button>
       <button role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1">Check</button>
@@ -320,7 +327,7 @@
 
       <div class="card prose small-print">
         <h2>Credits</h2>
-        <p>The strength estimator follows the approach of <a href="https://github.com/dropbox/zxcvbn" rel="noreferrer">zxcvbn</a> by Dan Wheeler (MIT) and uses its keyboard layouts and English and name frequency lists. Leaked-password ranks come from the top 100,000 in <a href="https://github.com/danielmiessler/SecLists" rel="noreferrer">SecLists</a> (MIT). Passphrases use the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a> (CC BY 3.0 US). Breach data comes from <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned’s Pwned Passwords</a> (CC BY 4.0).</p>
+        <p>The strength estimator follows the approach of zxcvbn by Dan Wheeler (MIT) and uses its keyboard layouts and English and name frequency lists. Leaked-password ranks come from the top 100,000 in SecLists (MIT). Passphrases use the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a> (CC BY 3.0 US). Breach data comes from <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned’s Pwned Passwords</a> (CC BY 4.0).</p>
         <p>Crack-time figures are estimates that assume the attacker tries the most likely guesses first. Real attacks vary.</p>
       </div>
     </section>
@@ -340,8 +347,7 @@
         ["S", "Switch to 2FA codes"],
         ["Esc", "Leave a text field"]
       ]]
-    ],
-    "source": "https://github.com/adriankylam/latchkey"
+    ]
   }</script>
 </body>
 </html>
