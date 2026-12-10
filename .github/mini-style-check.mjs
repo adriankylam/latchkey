@@ -9,7 +9,10 @@
 //   1. shared/ isn't an untouched copy of one template version: a file was
 //      edited by hand, added or removed (checked against
 //      .github/mini-shared.sha256, which sync.sh writes).
-//   2. A page loads a mini.X.Y.Z.css/js other than the version in shared/.
+//   2. A page or script loads a mini.X.Y.Z.js other than the version in
+//      shared/. From 1.2.0 (no stylesheet in shared/): something still loads a
+//      local mini.X.Y.Z.css, or a page that loads the script doesn't link the
+//      live stylesheet, https://adrianlam.com/shared/1/mini.css.
 //   3. An app stylesheet gives one of the base tokens (background, surfaces,
 //      text, muted, accent, font) its own value instead of var(--mini-*), in
 //      :root, html or body, in light or dark, or sets a --mini-* token itself.
@@ -59,13 +62,17 @@ function walk(dir, out = []) {
 }
 
 // ---- 1. shared/ is an untouched copy -------------------------------------
-let version = null;
+const LIVE = 'https://adrianlam.com/shared/1/mini.css';
+let version = null;      // the script's version, from shared/mini.X.Y.Z.js
+let localCss = false;    // templates up to 1.1.x copied the stylesheet too
 if (!existsSync(sharedDir)) {
   problems.push(`${rel(sharedDir)}/ is missing: run the template's sync.sh`);
 } else {
-  const css = readdirSync(sharedDir).filter((f) => /^mini\.\d+\.\d+\.\d+\.css$/.test(f));
-  if (css.length !== 1) problems.push(`${rel(sharedDir)}/ should hold exactly one mini.X.Y.Z.css (found ${css.length})`);
-  else version = css[0].slice(5, -4);
+  const names = readdirSync(sharedDir);
+  const js = names.filter((f) => /^mini\.\d+\.\d+\.\d+\.js$/.test(f));
+  if (js.length !== 1) problems.push(`${rel(sharedDir)}/ should hold exactly one mini.X.Y.Z.js (found ${js.length})`);
+  else version = js[0].slice(5, -3);
+  localCss = names.includes(`mini.${version}.css`);
   const sums = join(app, '.github', 'mini-shared.sha256');
   if (!existsSync(sums)) {
     problems.push(`${rel(sums)} is missing: run the template's sync.sh`);
@@ -89,14 +96,19 @@ if (!existsSync(sharedDir)) {
 
 const files = walk(app);
 
-// ---- 2. pages load the version in shared/ --------------------------------
+// ---- 2. pages load the version in shared/ (and the live stylesheet) ------
 if (version) {
   for (const f of files) {
-    if (!/\.(html|js|mjs|json|webmanifest)$/.test(f) && !f.endsWith('_headers')) continue;
+    if (!/\.(html|js|mjs|cjs|webmanifest)$/.test(f) && !f.endsWith('_headers')) continue;
     if (f.endsWith('mini-style-check.mjs')) continue;
     const text = readFileSync(f, 'utf8');
     for (const m of text.matchAll(/mini\.(\d+\.\d+\.\d+)\.(css|js)\b/g)) {
-      if (m[1] !== version) { problems.push(`${rel(f)} loads mini.${m[1]}.${m[2]}, but shared/ holds ${version}`); break; }
+      if (m[2] === 'js' && m[1] !== version) { problems.push(`${rel(f)} loads mini.${m[1]}.js, but shared/ holds ${version}`); break; }
+      if (m[2] === 'css' && !localCss) { problems.push(`${rel(f)} still loads a local mini.${m[1]}.css: link ${LIVE} instead`); break; }
+      if (m[2] === 'css' && m[1] !== version) { problems.push(`${rel(f)} loads mini.${m[1]}.css, but shared/ holds ${version}`); break; }
+    }
+    if (!localCss && f.endsWith('.html') && !/(^|[\\/])404\.html$/.test(f) && text.includes(`shared/mini.${version}.js`) && !text.includes(LIVE)) {
+      problems.push(`${rel(f)} loads the shared script but not the live stylesheet (${LIVE})`);
     }
   }
 }
@@ -184,4 +196,4 @@ if (problems.length) {
   console.error('\nSee github.com/adriankylam/mini-apps-shared#style-check. Deliberate exceptions go in .github/mini-style-allow.');
   process.exit(1);
 }
-console.log(`Mini-apps style check: OK (shared ${version}, ${checked} stylesheet(s))`);
+console.log(`Mini-apps style check: OK (script ${version}, ${localCss ? 'local' : 'live'} stylesheet, ${checked} app stylesheet(s))`);
