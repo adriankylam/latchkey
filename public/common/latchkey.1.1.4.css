@@ -1,4 +1,4 @@
-/* Latchkey 1.1.3: the header parts both pages share (icon + name and the
+/* Latchkey 1.1.4: the header parts both pages share (icon + name and the
    Passwords / 2FA switch), so moving between them doesn't shift anything.
    Loaded after each page's own stylesheet. Colours come from the shared
    stylesheet (adrianlam.com/shared/1/mini.css). */
@@ -29,6 +29,22 @@
   .lk-brand { font-size: 17px; }
   .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
   .lk-switch a { padding: 6px 12px; }
+}
+
+/* Wide screens: the page grows with the shared --mini-page width (up to
+   1480px, as these are small tools) and each tab's cards sit side by side,
+   input on the left and result on the right, instead of one narrow column. */
+@media (min-width: 1200px) {
+  .top, .topbar, .privacy-note, main {
+    max-width: min(calc(var(--mini-page, 1200px) + 2 * var(--mini-gutter, 20px)), 1480px);
+    padding-left: var(--mini-gutter, 20px); padding-right: var(--mini-gutter, 20px);
+  }
+  main > section[role="tabpanel"]:not([hidden]), main > .view:not([hidden]) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;
+  }
+  main > section > :not(.card), #panel-generate > .bulk, #panel-privacy > .small-print { grid-column: 1 / -1; }
+  #panel-generate > .seg { justify-self: center; }
+  #panel-generate > .output-card { position: sticky; top: 16px; }
 }
 
 /* ?solo: just the tool (see latchkey.*.js). */
