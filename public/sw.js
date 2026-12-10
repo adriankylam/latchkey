@@ -17,7 +17,7 @@ const FILES = [
   'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',
   'shared/mini.1.2.0.js',
   'common/latchkey.1.1.1.css', 'common/latchkey.1.1.0.js',
-  'icons/icon.v3.svg', 'icons/favicon.v3.ico', 'icons/apple-touch-icon.v3.png', 'icons/icon-192.v3.png', 'icons/icon-512.v3.png', 'icons/maskable-512.v3.png',
+  'icons/icon.v4.svg', 'icons/favicon.v4.ico', 'icons/apple-touch-icon.v4.png', 'icons/icon-192.v4.png', 'icons/icon-512.v4.png', 'icons/maskable-512.v4.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
   PW + 'strength.js', PW + 'adjacency.js', PW + 'policy.js', PW + 'hibp.js',
   'passwords/data/passwords.txt', 'passwords/data/english.txt', 'passwords/data/names.txt', 'passwords/data/eff-large.txt',
