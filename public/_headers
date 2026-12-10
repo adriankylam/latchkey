@@ -20,9 +20,13 @@
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-# The service worker only fetches this site's own files.
+# The service worker fetches this site's own files and the live shared
+# stylesheet (https://adrianlam.com/shared/1/mini.css). Without adrianlam.com
+# here its fetch of the stylesheet is blocked, so every visit after the first
+# (once the worker is in charge) loaded no shared styles and the app switcher
+# didn't work. tests/sw-csp.test.mjs keeps this in step with sw.js.
 /sw.js
-  Content-Security-Policy: default-src 'none'; connect-src 'self'
+  Content-Security-Policy: default-src 'none'; connect-src 'self' https://adrianlam.com
   Cache-Control: no-cache
 
 # Pages must always be revalidated so new asset versions are picked up.
