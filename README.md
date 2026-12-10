@@ -1,4 +1,4 @@
-<p align="center"><img src="public/icons/icon.v3.svg" width="72" alt=""></p>
+<p align="center"><img src="public/icons/icon.v4.svg" width="72" alt=""></p>
 
 <h1 align="center">Latchkey</h1>
 
