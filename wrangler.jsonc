@@ -1,9 +1,9 @@
 {
   // Latchkey: a static-only Worker that serves the files in ./public, no
-  // Worker script. The name stays "2fa-toolkit" so Workers Builds keeps
-  // deploying the existing Worker; rename it in the dashboard and here together.
+  // Worker script. The name must match the Worker's name in the dashboard, or
+  // Workers Builds fails; rename it in both places together.
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "2fa-toolkit",
+  "name": "latchkey",
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./public/",
