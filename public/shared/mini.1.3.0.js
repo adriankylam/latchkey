@@ -1,11 +1,11 @@
 /*
- * Mini-apps shared script v1.2.0
+ * Mini-apps shared script v1.3.0
  * Master copy: github.com/adriankylam/mini-apps-shared. Do not edit an app's
  * copy directly.
  *
  * Load it in <head> as a normal (not module, not deferred) script so the saved
  * theme is applied before first paint:
- *   <script src="shared/mini.1.2.0.js"></script>
+ *   <script src="shared/mini.1.3.0.js"></script>
  * Optional: data-legacy-key="app:settings" migrates a theme the app saved
  * before it used this script (a "light"/"dark" string, or JSON with .theme).
  *
@@ -43,6 +43,14 @@
  * menu whether the app shows light or dark, and shows
  * the .mini-apps-offline note instead of the iframe when offline.
  * ?solo in the URL sets <html data-mini-solo>, which hides the switcher.
+ *
+ * Offline (1.3.0): <meta name="mini-sw" content="/sw.js"> registers the app's
+ * service worker (apps that register their own need no tag). A small
+ * "You're offline" note (.mini-offline, role="status") shows while the
+ * browser is offline or the service worker is answering from the copy saved
+ * on this device (it sends { type: 'mini-sw', offline }), and
+ * <html data-mini-offline> is set meanwhile so an app can dim live parts.
+ * Apps may listen for document "mini:offline" (e.detail.offline).
  */
 (function () {
   'use strict';
@@ -306,6 +314,54 @@
     });
   }
 
+
+  // ---- Offline note --------------------------------------------------------
+
+  function wireOffline() {
+    var meta = document.querySelector('meta[name="mini-sw"]');
+    var sw = navigator.serviceWorker;
+    if (meta && sw) {
+      sw.register(meta.getAttribute('content') || '/sw.js', meta.getAttribute('data-scope') ? { scope: meta.getAttribute('data-scope') } : undefined)
+        .catch(function () { /* private window or blocked: works online only */ });
+    }
+    var note = null;
+    var fromCache = false;
+    var shown = null;
+    function update() {
+      var off = fromCache || navigator.onLine === false;
+      if (off === shown) return;
+      shown = off;
+      if (off) root.setAttribute('data-mini-offline', '');
+      else root.removeAttribute('data-mini-offline');
+      if (off && !note) {
+        note = document.createElement('p');
+        note.className = 'mini-offline';
+        note.setAttribute('role', 'status');
+        note.textContent = 'You’re offline. Showing the copy saved on this device.';
+        var st = note.style;  // CSSOM, allowed by strict policies
+        st.position = 'fixed'; st.left = '50%'; st.bottom = 'calc(12px + env(safe-area-inset-bottom, 0px))';
+        st.transform = 'translateX(-50%)'; st.zIndex = '2147483000'; st.margin = '0';
+        st.maxWidth = 'calc(100vw - 24px)'; st.boxSizing = 'border-box'; st.padding = '6px 14px';
+        st.borderRadius = '999px'; st.font = '13px/1.4 var(--mini-font, system-ui, sans-serif)';
+        st.background = 'var(--mini-surface, #fff)'; st.color = 'var(--mini-text, #1b1b1f)';
+        st.border = '1px solid var(--mini-border, rgba(127,127,127,.35))';
+        st.boxShadow = '0 2px 10px rgba(0,0,0,.15)'; st.pointerEvents = 'none'; st.textAlign = 'center';
+        document.body.appendChild(note);
+      }
+      if (note) note.hidden = !off;
+      try { document.dispatchEvent(new CustomEvent('mini:offline', { detail: { offline: off } })); } catch (e) { /* old browser */ }
+    }
+    window.addEventListener('online', function () { fromCache = false; update(); });
+    window.addEventListener('offline', update);
+    if (sw) {
+      sw.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'mini-sw') { fromCache = !!e.data.offline; update(); }
+      });
+      if (sw.controller) { try { sw.controller.postMessage({ type: 'mini-sw?' }); } catch (e) { /* ignore */ } }
+    }
+    update();
+  }
+
   function wire() {
     document.addEventListener('click', function (e) {
       var target = e.target && e.target.closest ? e.target.closest('[data-mini-theme], [data-mini-help]') : null;
@@ -323,6 +379,7 @@
     });
     loadHelp();
     wireApps();
+    wireOffline();
     apply(false);
   }
 
