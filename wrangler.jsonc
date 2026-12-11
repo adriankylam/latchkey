@@ -1,16 +1,35 @@
 {
-  // Latchkey: a static-only Worker that serves the files in ./public, no
-  // Worker script. The name must match the Worker's name in the dashboard, or
-  // Workers Builds fails; rename it in both places together.
+  // Latchkey: static files from ./public, plus a small Worker (src/worker.js)
+  // that only answers /api/* for the Paste tool. Every other path is served
+  // straight from the static files without running the Worker. The name must
+  // match the Worker's name in the dashboard, or Workers Builds fails; rename
+  // it in both places together.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "latchkey",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-09",
   // Serve only on the custom domain: no *.workers.dev address or preview URLs.
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./public/",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
-  }
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*"]
+  },
+  // Paste storage. Until this binding exists the Paste page says storage isn't
+  // set up yet; the Passwords and 2FA tools don't use it.
+  // TODO(Adrian): create a D1 database named latchkey-paste and put its ID here.
+  // "d1_databases": [
+  //   { "binding": "DB", "database_name": "latchkey-paste", "database_id": "<id>" }
+  // ],
+  // Per-visitor limits (per Cloudflare location), keyed by IP; nothing is
+  // stored. No dashboard setup needed. Periods can only be 10 or 60 seconds.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "READ_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Hourly clean-up of expired pastes.
+  "triggers": { "crons": ["17 * * * *"] }
 }

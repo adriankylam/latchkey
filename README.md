@@ -50,7 +50,9 @@ The smoke test opens both pages in headless Chrome (desktop and phone, light and
 
 ## Deploy
 
-The Cloudflare Worker `latchkey` (static assets only, `wrangler.jsonc`), deployed by Workers Builds on every push to `main`. There is no workers.dev address and no preview URLs. Workers Builds doesn't build other branches, so check a branch with `npx wrangler deploy --dry-run`. The repo and Worker were both called `2fa-toolkit` until December 2026; the Worker's name in the dashboard and in `wrangler.jsonc` must match.
+The Cloudflare Worker `latchkey` (`wrangler.jsonc`), deployed by Workers Builds on every push to `main`. The static files in `public/` are served without running any code. `src/worker.js` runs only for `/api/*` (the Paste store) and for an hourly clean-up of expired pastes. There is no workers.dev address and no preview URLs. Workers Builds doesn't build other branches, so check a branch with `npx wrangler deploy --dry-run`. The repo and Worker were both called `2fa-toolkit` until December 2026; the Worker's name in the dashboard and in `wrangler.jsonc` must match.
+
+**Paste storage (one-time setup).** Paste keeps encrypted pastes in a D1 database bound as `DB`. In the Cloudflare dashboard go to **Storage & databases → D1 → Create database**, name it `latchkey-paste`, and copy its database ID into the commented `d1_databases` block in `wrangler.jsonc`. The table is created on first use. Until then the API answers 503 and the Paste page says storage isn't set up. The two rate limits (`CREATE_LIMIT`, `READ_LIMIT`) need no setup.
 
 ## Shared look
 

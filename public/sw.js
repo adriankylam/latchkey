@@ -11,7 +11,7 @@
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.2.4';
+const VERSION = 'latchkey-1.2.5';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',
@@ -49,6 +49,9 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  // The Paste API (answered by the Worker) is never cached: a paste must come
+  // from the server every time, and a burned or expired one must stay gone.
+  if (path === 'api' || path.startsWith('api/')) return;
 
   if (VERSIONED.test(path)) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));

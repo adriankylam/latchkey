@@ -1,0 +1,223 @@
+// Latchkey Worker. Everything under public/ is still served as static files
+// without running this script; the Worker only answers /api/* (see
+// "run_worker_first" in wrangler.jsonc) and runs the hourly clean-up.
+//
+// /api/paste is the store behind the Paste tool (public/paste/), an encrypted
+// pastebin in the style of PrivateBin. The browser encrypts the text before it
+// is sent, and the key only ever lives in the link after the #, which browsers
+// never send to a server. So this Worker only ever sees ciphertext and a few
+// flags, and can't read any paste.
+//
+//   POST /api/paste             create: JSON {v, iv, salt, ct, pw, burn, expires}
+//                               -> {id, deleteToken, expiresAt}
+//   GET  /api/paste/:id         flags only: {burn, pw, expiresAt} (reads nothing,
+//                               so a burn-after-reading paste survives it)
+//   POST /api/paste/:id/read    the ciphertext; a burn paste is deleted by this
+//                               same statement, so only one reader ever gets it
+//   POST /api/paste/:id/delete  JSON {token}: the sender deletes it early
+//
+// Storage is a D1 database bound as DB (D1 rather than KV because KV is
+// eventually consistent, so two readers could both open a burn paste). The
+// table is created on first use. Without the binding every call answers 503
+// {error: "not-configured"} and the page says storage isn't set up yet.
+// Optional rate limits: CREATE_LIMIT and READ_LIMIT (Workers rate limiting
+// bindings, keyed by the visitor's IP; nothing about the IP is stored).
+
+export const LIMITS = {
+  // base64url characters of ciphertext. The page caps text at 512 KiB, which
+  // encrypts to about 700,000 characters.
+  maxCiphertext: 720_000,
+  maxBody: 730_000,
+  // Allowed lifetimes in seconds: 5 minutes, 1 hour, 1 day, 1 week, 30 days.
+  // Nothing is kept forever.
+  expiries: [300, 3600, 86400, 604800, 2592000],
+};
+
+const ID = /^[A-Za-z0-9_-]{22}$/; // 16 random bytes
+const B64URL = /^[A-Za-z0-9_-]+$/;
+
+const SECURITY_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
+const json = (status, body, extra = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...SECURITY_HEADERS, ...extra } });
+const fail = (status, error, extra) => json(status, { error }, extra);
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS pastes (
+     id TEXT PRIMARY KEY,
+     v INTEGER NOT NULL,
+     iv TEXT NOT NULL,
+     salt TEXT NOT NULL,
+     ct TEXT NOT NULL,
+     pw INTEGER NOT NULL,
+     burn INTEGER NOT NULL,
+     created_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     delete_hash TEXT NOT NULL
+   )`,
+  'CREATE INDEX IF NOT EXISTS pastes_expires_at ON pastes (expires_at)',
+];
+
+let schemaReady = null;
+function ensureSchema(db) {
+  if (!schemaReady) {
+    schemaReady = db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+  }
+  return schemaReady;
+}
+export function resetSchemaCache() { schemaReady = null; }
+
+function b64url(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const randomId = (n = 16) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+async function sha256(text) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+const nowSeconds = (env) => (env.NOW ? env.NOW() : Math.floor(Date.now() / 1000));
+const clientKey = (request) => request.headers.get('CF-Connecting-IP') || 'unknown';
+
+async function allowed(limiter, request) {
+  if (!limiter) return true;
+  try { return (await limiter.limit({ key: clientKey(request) })).success; } catch { return true; }
+}
+
+// Writes must come from the Paste page itself: a same-origin fetch always
+// carries an Origin header, and a JSON body can't be sent cross-site without
+// a CORS preflight, which this Worker never approves.
+function badWrite(request, url) {
+  if (request.headers.get('Origin') !== url.origin) return fail(403, 'bad-origin');
+  if (!/^application\/json\b/i.test(request.headers.get('Content-Type') || '')) return fail(415, 'json-only');
+  return null;
+}
+
+async function readJson(request) {
+  const declared = Number(request.headers.get('Content-Length') || 0);
+  if (declared > LIMITS.maxBody) return { error: fail(413, 'too-large') };
+  const text = await request.text();
+  if (text.length > LIMITS.maxBody) return { error: fail(413, 'too-large') };
+  try { return { body: JSON.parse(text) }; } catch { return { error: fail(400, 'bad-json') }; }
+}
+
+export function validPaste(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return 'bad-body';
+  if (p.v !== 1) return 'bad-version';
+  if (typeof p.iv !== 'string' || p.iv.length !== 16 || !B64URL.test(p.iv)) return 'bad-iv';
+  if (typeof p.salt !== 'string' || p.salt.length !== 22 || !B64URL.test(p.salt)) return 'bad-salt';
+  if (typeof p.ct !== 'string' || p.ct.length < 22 || !B64URL.test(p.ct)) return 'bad-ciphertext';
+  if (p.ct.length > LIMITS.maxCiphertext) return 'too-large';
+  if (typeof p.pw !== 'boolean' || typeof p.burn !== 'boolean') return 'bad-flags';
+  if (!LIMITS.expiries.includes(p.expires)) return 'bad-expiry';
+  return null;
+}
+
+async function create(request, env, url) {
+  const bad = badWrite(request, url);
+  if (bad) return bad;
+  if (!(await allowed(env.CREATE_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  const { body, error } = await readJson(request);
+  if (error) return error;
+  const problem = validPaste(body);
+  if (problem) return fail(problem === 'too-large' ? 413 : 400, problem);
+
+  const now = nowSeconds(env);
+  const id = randomId();
+  const deleteToken = randomId();
+  const expiresAt = now + body.expires;
+  await env.DB.prepare(
+    'INSERT INTO pastes (id, v, iv, salt, ct, pw, burn, created_at, expires_at, delete_hash) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)',
+  ).bind(id, 1, body.iv, body.salt, body.ct, body.pw ? 1 : 0, body.burn ? 1 : 0, now, expiresAt, await sha256(deleteToken)).run();
+  return json(201, { id, deleteToken, expiresAt });
+}
+
+async function meta(request, env, id) {
+  if (!(await allowed(env.READ_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  const row = await env.DB.prepare('SELECT pw, burn, expires_at FROM pastes WHERE id = ?1 AND expires_at > ?2')
+    .bind(id, nowSeconds(env)).first();
+  if (!row) return fail(404, 'gone');
+  return json(200, { pw: !!row.pw, burn: !!row.burn, expiresAt: row.expires_at });
+}
+
+async function read(request, env, url, id) {
+  if (request.headers.get('Origin') !== url.origin) return fail(403, 'bad-origin');
+  if (!(await allowed(env.READ_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  const now = nowSeconds(env);
+  const cols = 'v, iv, salt, ct, pw, burn, expires_at';
+  // Burn pastes: the DELETE hands back the row, so of two readers racing, one
+  // gets it and the other gets nothing. Then normal pastes are just read.
+  let row = await env.DB.prepare(`DELETE FROM pastes WHERE id = ?1 AND burn = 1 AND expires_at > ?2 RETURNING ${cols}`)
+    .bind(id, now).first();
+  if (!row) row = await env.DB.prepare(`SELECT ${cols} FROM pastes WHERE id = ?1 AND burn = 0 AND expires_at > ?2`).bind(id, now).first();
+  if (!row) return fail(404, 'gone');
+  return json(200, { v: row.v, iv: row.iv, salt: row.salt, ct: row.ct, pw: !!row.pw, burn: !!row.burn, expiresAt: row.expires_at });
+}
+
+async function remove(request, env, url, id) {
+  const bad = badWrite(request, url);
+  if (bad) return bad;
+  if (!(await allowed(env.READ_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  const { body, error } = await readJson(request);
+  if (error) return error;
+  if (!body || typeof body.token !== 'string' || body.token.length !== 22) return fail(400, 'bad-token');
+  const row = await env.DB.prepare('SELECT delete_hash FROM pastes WHERE id = ?1').bind(id).first();
+  if (!row || !sameText(row.delete_hash, await sha256(body.token))) return fail(404, 'gone');
+  await env.DB.prepare('DELETE FROM pastes WHERE id = ?1').bind(id).run();
+  return json(200, { deleted: true });
+}
+
+async function api(request, env, url) {
+  if (!env.DB) return fail(503, 'not-configured');
+  const parts = url.pathname.split('/').filter(Boolean); // ['api', 'paste', id?, action?]
+  if (parts[1] !== 'paste' || parts.length > 4) return fail(404, 'not-found');
+  const [, , id, action] = parts;
+  const method = request.method;
+  if (id !== undefined && !ID.test(id)) return fail(404, 'gone');
+  await ensureSchema(env.DB);
+
+  if (!id && method === 'POST') return create(request, env, url);
+  if (id && !action && method === 'GET') return meta(request, env, id);
+  if (id && action === 'read' && method === 'POST') return read(request, env, url, id);
+  if (id && action === 'delete' && method === 'POST') return remove(request, env, url, id);
+  return fail(405, 'method-not-allowed', { Allow: id && !action ? 'GET' : 'POST' });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      try { return await api(request, env, url); } catch (e) {
+        console.error('paste api error', e && e.message);
+        return fail(500, 'server-error');
+      }
+    }
+    // Anything else that reaches the Worker (a path with no file) goes back to
+    // the static assets, so 404s and redirects behave as before.
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+  },
+
+  // Hourly: drop expired pastes. Reads already ignore them; this frees space.
+  async scheduled(_event, env) {
+    if (!env.DB) return;
+    await ensureSchema(env.DB);
+    await env.DB.prepare('DELETE FROM pastes WHERE expires_at <= ?1').bind(nowSeconds(env)).run();
+  },
+};

@@ -6,5 +6,8 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "start": "python3 -m http.server 8080 -d public"
+  },
+  "devDependencies": {
+    "wrangler": "^4.45.0"
   }
 }
