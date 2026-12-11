@@ -131,7 +131,7 @@ test('rejects bad input', async () => {
 test('without the database binding the API says it is not set up', async () => {
   const res = await call({}, 'GET', '/api/paste/AAAAAAAAAAAAAAAAAAAAAA');
   assert.equal(res.status, 503);
-  assert.deepEqual(await res.json(), { error: 'not-configured' });
+  assert.deepEqual(await res.json(), { error: 'not-configured', code: 'not-configured' });
 });
 
 test('rate limits answer 429 when the limiter says no', async () => {
