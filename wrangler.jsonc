@@ -18,12 +18,11 @@
     "not_found_handling": "none",
     "run_worker_first": ["/api/*"]
   },
-  // Paste storage. Until this binding exists the Paste page says storage isn't
-  // set up yet; the Passwords and 2FA tools don't use it.
-  // TODO(Adrian): create a D1 database named latchkey-paste and put its ID here.
-  // "d1_databases": [
-  //   { "binding": "DB", "database_name": "latchkey-paste", "database_id": "<id>" }
-  // ],
+  // Paste storage (D1, created by Adrian 11 Dec 2026). The table is made on
+  // first use. The Passwords and 2FA tools don't use it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "latchkey-paste", "database_id": "e53d5a3d-bccb-43b6-bb0d-d2c8103e9603" }
+  ],
   // Per-visitor limits (per Cloudflare location), keyed by IP; nothing is
   // stored. No dashboard setup needed. Periods can only be 10 or 60 seconds.
   "ratelimits": [
