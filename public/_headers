@@ -1,3 +1,6 @@
+# Pages keep Cache-Control no-transform (11 Dec 2026): without it Cloudflare's Bot
+# Fight Mode injects an inline JavaScript-detections script that the CSP blocks
+# (console error). Web Analytics is off, but Bot Fight Mode can't drop that script.
 # Cloudflare Workers static assets headers. Not served as a file.
 #
 # Each tool has its own Content Security Policy. When several rules match a
@@ -41,16 +44,15 @@
   Cache-Control: no-cache
 
 # Pages must always be revalidated so new asset versions are picked up.
-# Cloudflare's automatic Web Analytics beacon is off for the whole account, so
-# no-transform isn't needed and the HTML gets compressed. Keep it off (Latchkey
-# only sends path-only page views to the shared counter); the CSP would block
-# the beacon anyway.
+# no-transform stops Cloudflare editing the HTML, which is what keeps the zone's
+# automatic Web Analytics beacon out (Adrian: no analytics on Latchkey, ever;
+# adrianlam.com itself keeps it).
 /2fa/
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /passwords/
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 /paste/
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
 
 # These paths only hold files with a version in their path, so they can be
 # cached for a year. Word lists (passwords/data/) keep the default.
