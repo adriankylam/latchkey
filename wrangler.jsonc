@@ -33,5 +33,8 @@
   // No cron: expired pastes are cleared when the next paste is made. The account's free
   // plan allows 5 cron triggers in total. Keep the empty list: leaving "triggers" out
   // would make wrangler keep the old hourly trigger instead of removing it.
-  "triggers": { "crons": [] }
+  "triggers": { "crons": [] },
+  // Kennel's cost guard (src/lib/guard.js): asks Kennel whether new pastes are paused because
+  // D1 is nearly used up and Paste is driving it. RPC only; fails open.
+  "services": [{ "binding": "GUARD", "service": "kennel", "entrypoint": "KennelGuard" }]
 }
