@@ -60,7 +60,8 @@ async function pasteFlow(page, fail) {
   await page.goto(base, { waitUntil: 'networkidle' });
 }
 
-const SHARED = ['https://adrianlam.com/shared/1/mini.css', 'https://adrianlam.com/apps/'];
+// The page-view beacon (mini-stats, path only) is off on localhost, but allowed.
+const SHARED = ['https://adrianlam.com/shared/1/mini.css', 'https://adrianlam.com/apps/', 'https://adrianlam.com/a/e'];
 export default async function (page, { name, colorScheme, pagePath, fail }) {
   const icon = page.locator('.lk-brand img.mini-brand-icon');
   if (!(await icon.isVisible())) fail('the Latchkey icon is not shown beside the name');
