@@ -83,7 +83,7 @@ test('passwords: needed to decrypt, wrong one fails, flags are tamper-evident', 
   await assert.rejects(pc.decryptPaste(stored, other, 'hunter2'), /wrong-key/);
 });
 
-test('expired pastes are gone, and the hourly job deletes them', async () => {
+test('expired pastes are gone, and the next new paste deletes them', async () => {
   const env = setup();
   const made = await create(env, 'short', {}, 300);
   clock += 299;
@@ -91,8 +91,45 @@ test('expired pastes are gone, and the hourly job deletes them', async () => {
   clock += 1;
   assert.equal((await call(env, 'GET', `/api/paste/${made.id}`)).status, 404);
   assert.equal((await call(env, 'POST', `/api/paste/${made.id}/read`)).status, 404);
-  await worker.scheduled({}, env);
-  assert.equal(env.DB.sqlite.prepare('SELECT count(*) AS n FROM pastes').get().n, 0);
+  await create(env, 'next');
+  assert.equal(env.DB.sqlite.prepare('SELECT count(*) AS n FROM pastes').get().n, 1);
+});
+
+test('the stored-bytes total follows creates, burns, deletes and expiry', async () => {
+  const env = setup();
+  const sum = () => env.DB.sqlite.prepare('SELECT COALESCE(SUM(LENGTH(ct)), 0) AS n FROM pastes').get().n;
+  const total = () => env.DB.sqlite.prepare("SELECT n FROM totals WHERE k = 'bytes'").get().n;
+  const a = await create(env, 'one');
+  const b = await create(env, 'two', { burn: true });
+  await create(env, 'three', {}, 300);
+  assert.equal(total(), sum());
+  await call(env, 'POST', `/api/paste/${b.id}/read`);
+  assert.equal(total(), sum());
+  await call(env, 'POST', `/api/paste/${a.id}/delete`, { body: { token: a.deleteToken } });
+  assert.equal(total(), sum());
+  clock += 600;
+  await create(env, 'four');
+  assert.equal(total(), sum());
+  assert.equal(env.DB.sqlite.prepare('SELECT count(*) AS n FROM pastes').get().n, 1);
+});
+
+test('a database made before the total existed is counted once', async () => {
+  const env = setup();
+  await create(env, 'old one');
+  await create(env, 'old two');
+  const sum = env.DB.sqlite.prepare('SELECT SUM(LENGTH(ct)) AS n FROM pastes').get().n;
+  env.DB.sqlite.exec("DROP TRIGGER pastes_bytes_add; DROP TRIGGER pastes_bytes_drop; DELETE FROM totals;");
+  resetSchemaCache();
+  await create(env, 'new');
+  const now = env.DB.sqlite.prepare('SELECT SUM(LENGTH(ct)) AS n FROM pastes').get().n;
+  assert.ok(now > sum);
+  assert.equal(env.DB.sqlite.prepare("SELECT n FROM totals WHERE k = 'bytes'").get().n, now);
+});
+
+test('there is no cron trigger (the account has no free slot)', () => {
+  const cfg = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.match(cfg, /"crons":\s*\[\s*\]/);
+  assert.equal(typeof worker.scheduled, 'undefined');
 });
 
 test('the sender can delete with the token, nobody else can', async () => {

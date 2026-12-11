@@ -30,6 +30,8 @@
     { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
     { "name": "READ_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
   ],
-  // Hourly clean-up of expired pastes.
-  "triggers": { "crons": ["17 * * * *"] }
+  // No cron: expired pastes are cleared when the next paste is made. The account's free
+  // plan allows 5 cron triggers in total. Keep the empty list: leaving "triggers" out
+  // would make wrangler keep the old hourly trigger instead of removing it.
+  "triggers": { "crons": [] }
 }
