@@ -295,6 +295,50 @@ fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .rules .pending .mark { background: var(--line); color: var(--muted); }
 .rules .detail { color: var(--muted); font-size: 12.5px; margin-left: auto; text-align: right; }
 
+/* ---------- Watch tab ---------- */
+.watch-lead { margin: 0 0 14px; }
+.watch-pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.file-btn { cursor: pointer; }
+.watch-pick input[type=file]:focus-visible + .btn, .file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.watch-paste, .watch-how, .watch-sites { margin-top: 12px; font-size: 13.5px; }
+.watch-paste summary, .watch-how summary, .watch-sites summary { cursor: pointer; color: var(--accent); font-weight: 550; }
+.watch-paste textarea { width: 100%; margin: 10px 0 8px; }
+.watch-how ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+.watch-how li { margin: 3px 0; }
+.watch-how p { color: var(--muted); margin: 8px 0 0; }
+#wt-status { margin: 14px 0 0; }
+.watch-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; margin-bottom: 10px; font-size: 14px; }
+.watch-summary .n { font-weight: 600; }
+.watch-summary .bad { color: var(--danger-fg); }
+.watch-summary .warn { color: var(--s1); }
+.watch-summary .ok { color: var(--s3); }
+.watch-list { list-style: none; margin: 0; padding: 0; }
+.watch-list > li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.watch-list > li:first-child { border-top: 0; }
+.watch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; }
+.watch-row .who { display: flex; flex-direction: column; min-width: 0; }
+.watch-row .who .name { font-weight: 550; overflow-wrap: anywhere; }
+.watch-row .who .muted { font-size: 12.5px; overflow-wrap: anywhere; }
+.watch-row .badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }
+.watch-row.new { background: var(--accent-soft); border-radius: 10px; padding-left: 10px; padding-right: 10px; }
+.site-breaches { grid-column: 1 / -1; margin: 2px 0 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; }
+.site-breaches strong { color: var(--text); font-weight: 550; }
+.since.bad { color: var(--danger-fg); }
+.since.ok { color: var(--s3); }
+.wbadge { font-size: 12px; font-weight: 550; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.wbadge.bad { background: var(--danger-bg); color: var(--danger-fg); }
+.wbadge.warn { background: color-mix(in srgb, var(--s1) 15%, transparent); color: var(--s1); }
+.wbadge.soft { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.wbadge.ok { background: var(--random-bg); color: var(--random-fg); }
+.watch-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.watch-add input { flex: 1 1 180px; width: auto; }
+#wt-seen { margin-top: 8px; }
+.site-chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.site-chips li { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 4px 1px 10px; font-size: 13px; background: var(--card-2); }
+.chip-x { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 99px; cursor: pointer; }
+.chip-x:hover { color: var(--danger-fg); }
+.watch-credit { text-align: center; margin: 4px 0 0; }
+
 /* ---------- Privacy tab ---------- */
 .prose h2 { margin-bottom: 10px; }
 .prose p { margin: 0 0 10px; }
@@ -332,5 +376,7 @@ kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line-st
   .rules li { flex-wrap: wrap; }
   .rules .detail { margin-left: 28px; text-align: left; }
   .field.row { flex-direction: column; align-items: stretch; }
+  .watch-row { grid-template-columns: 1fr; }
+  .watch-row .badges { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

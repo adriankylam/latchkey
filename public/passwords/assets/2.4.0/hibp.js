@@ -35,11 +35,12 @@ export function parseRange(text) {
 }
 
 /**
- * Look a password up. Returns details for the privacy panel as well as the
+ * Look a password (or its SHA-1, as hash) up. Returns details for the privacy panel as well as the
  * count. Throws on network/API errors with a readable message.
  */
-export async function checkPassword(password, { signal, fetchImpl = fetch } = {}) {
-  const hash = await sha1Hex(password);
+export async function checkPassword(password, { signal, fetchImpl = fetch, hash: given } = {}) {
+  // Breach watch passes a hash it already made, so it never keeps passwords.
+  const hash = given ?? await sha1Hex(password);
   const prefix = hash.slice(0, 5);
   const suffix = hash.slice(5);
   const url = API + prefix;
