@@ -1,5 +1,6 @@
-// Latchkey offline support. Both tools (Passwords and 2FA) are cached on
-// install, so the whole app works without a connection. Requests to other
+// Latchkey offline support. The Passwords and 2FA tools are cached on
+// install, so they work without a connection. The Paste page is cached too,
+// but pastes themselves need the network (/api/ is never cached). Requests to other
 // origins (the Have I Been Pwned breach check on the Passwords page) are never
 // intercepted or cached, except the shared stylesheet, which is live on
 // adrianlam.com: it goes to the network first and falls back to the copy from
@@ -11,20 +12,21 @@
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.2.5';
+const VERSION = 'latchkey-1.3.0';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
-  'passwords/', '2fa/', 'manifest.webmanifest', 'favicon.ico',
+  'passwords/', '2fa/', 'paste/', 'manifest.webmanifest', 'favicon.ico',
   'shared/mini.1.2.0.js',
-  'common/latchkey.1.2.0.css', 'common/latchkey.1.1.0.js',
+  'common/latchkey.1.3.0.css', 'common/latchkey.1.2.0.js',
   'icons/icon.v4.svg', 'icons/favicon.v4.ico', 'icons/apple-touch-icon.v4.png', 'icons/icon-192.v4.png', 'icons/icon-512.v4.png', 'icons/maskable-512.v4.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
   PW + 'strength.js', PW + 'adjacency.js', PW + 'policy.js', PW + 'hibp.js',
   'passwords/data/passwords.txt', 'passwords/data/english.txt', 'passwords/data/names.txt', 'passwords/data/eff-large.txt',
   '2fa/css/app.2.1.1.css', '2fa/js/otp.2.0.0.js', '2fa/js/app.2.1.0.js', '2fa/vendor/qrcode-4.0.0.js',
+  'paste/css/paste.1.0.0.css', 'paste/js/app.1.0.0.js', 'paste/js/crypto.1.0.0.js',
 ];
 const SHARED_CSS = 'https://adrianlam.com/shared/1/mini.css';
-const VERSIONED = /^(passwords\/assets\/|shared\/|common\/|icons\/|2fa\/(css|js|vendor)\/)/;
+const VERSIONED = /^(passwords\/assets\/|shared\/|common\/|icons\/|2fa\/(css|js|vendor)\/|paste\/(css|js)\/)/;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -49,16 +51,19 @@ self.addEventListener('fetch', (event) => {
   }
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  // The Paste API (answered by the Worker) is never cached: a paste must come
+  // from the server every time, and a burned or expired one must stay gone.
+  if (path === 'api' || path.startsWith('api/')) return;
 
   if (VERSIONED.test(path)) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
     return;
   }
 
-  // Pages are cached under their folder ("passwords/", "2fa/"), so a
-  // navigation to the bare site or an unknown path falls back to Passwords.
+  // Pages are cached under their folder ("passwords/", "2fa/", "paste/"), so
+  // a navigation to the bare site or an unknown path falls back to Passwords.
   const page = req.mode === 'navigate'
-    ? (path.startsWith('2fa') ? '2fa/' : 'passwords/')
+    ? (path.startsWith('2fa') ? '2fa/' : path.startsWith('paste') ? 'paste/' : 'passwords/')
     : null;
   event.respondWith(caches.open(VERSION).then((cache) =>
     fetch(req).then((res) => {

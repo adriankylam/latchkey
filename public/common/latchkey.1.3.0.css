@@ -1,5 +1,5 @@
-/* Latchkey 1.2.0: the header both pages share (icon + name, the section tabs
-   and the Passwords / 2FA switch), so moving between them doesn't shift
+/* Latchkey 1.3.0: the header every page shares (icon + name, the section
+   tabs and the Passwords / 2FA / Paste switch), so moving between them doesn't shift
    anything. Loaded after each page's own stylesheet. Colours come from the
    shared stylesheet (adrianlam.com/shared/1/mini.css). */
 
@@ -47,7 +47,7 @@
     row-gap: 0;
   }
   .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
-  .lk-switch a { padding: 6px 12px; }
+  .lk-switch a { padding: 6px 10px; }
   .top .tabs button, .topbar .tabs button { padding: 6px; }
 }
 

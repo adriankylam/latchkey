@@ -1,15 +1,15 @@
-/* Latchkey 1.1.0: bits shared by the Passwords and 2FA pages.
+/* Latchkey 1.2.0: bits shared by the Passwords, 2FA and Paste pages.
  * - ?solo (same convention as Kibble) shows just the tool: no site bar,
  *   brand or Passwords/2FA switch. If the link also names a tab
  *   (/2fa/?solo#scan, /passwords/?solo#check), the tab bar is hidden too and
  *   only that tab shows. Set before first paint, since this runs in <head>.
- * - S switches between the two tools (outside text fields and dialogs), except
- *   in solo mode.
+ * - S moves to the next tool, Passwords -> 2FA -> Paste -> Passwords (outside
+ *   text fields and dialogs), except in solo mode.
  * - Registers the offline service worker when the page is served over https
  *   or localhost. Opening public/2fa/index.html from disk still works; it
  *   just skips this.
  * No network requests of its own and no inline styles, so it runs under
- * both pages' strict Content Security Policies. */
+ * every page's strict Content Security Policy. */
 (function () {
   'use strict';
   var TABS = ['generate', 'check', 'privacy', 'code', 'scan', 'create', 'test'];
@@ -25,12 +25,24 @@
   document.addEventListener('keydown', function (e) {
     if (solo || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.key !== 's' && e.key !== 'S') || typing(e.target) || document.querySelector('dialog[open]')) return;
-    var other = document.querySelector('.lk-switch a:not([aria-current])');
-    if (other) { e.preventDefault(); location.href = other.href; }
+    var links = Array.prototype.slice.call(document.querySelectorAll('.lk-switch a'));
+    var here = links.findIndex(function (a) { return a.hasAttribute('aria-current'); });
+    var next = links[(here + 1) % links.length];
+    if (next && here >= 0) { e.preventDefault(); location.href = next.href; }
   });
 
   var secure = location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].indexOf(location.hostname) >= 0;
   if (secure && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('../sw.js').catch(function () { /* offline use just isn't available */ });
+    // The Paste page requires Trusted Types, so the worker's URL goes through
+    // a policy that allows nothing but this one file.
+    var swUrl = '../sw.js';
+    if (window.trustedTypes && window.trustedTypes.createPolicy) {
+      try {
+        swUrl = window.trustedTypes.createPolicy('latchkey-sw', {
+          createScriptURL: function (u) { if (u === '../sw.js') return u; throw new TypeError('blocked'); },
+        }).createScriptURL(swUrl);
+      } catch (e) { /* policy not allowed here: plain string still works without Trusted Types */ }
+    }
+    navigator.serviceWorker.register(swUrl).catch(function () { /* offline use just isn't available */ });
   }
 })();
