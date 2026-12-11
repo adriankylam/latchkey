@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Generate strong passwords and passphrases, check how guessable a password is, and see if it appeared in a data breach. Everything runs in your browser.">
+  <meta name="description" content="Generate strong passwords and passphrases, check how guessable a password is, and see if it appeared in a data breach, or check a whole password export at once. Everything runs in your browser.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <title>Latchkey: password generator and strength check</title>
@@ -17,11 +17,11 @@
   <script src="../shared/mini.1.3.0.js" data-legacy-key="passcheck:settings"></script>
   <!-- Page views only: data-paths="only" never sends the #fragment (paste keys) or anything typed. -->
   <script src="../shared/mini-stats.1.2.0.js" data-paths="only" defer></script>
-  <link rel="stylesheet" href="assets/2.3.1/style.css">
+  <link rel="stylesheet" href="assets/2.4.0/style.css">
   <link rel="stylesheet" href="../common/latchkey.1.3.0.css">
-  <script src="../common/latchkey.1.2.0.js"></script>
-  <script src="assets/2.3.1/load-check.js"></script>
-  <script type="module" src="assets/2.3.1/app.js"></script>
+  <script src="../common/latchkey.1.3.0.js"></script>
+  <script src="assets/2.4.0/load-check.js"></script>
+  <script type="module" src="assets/2.4.0/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -49,6 +49,7 @@
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" id="tab-generate" aria-controls="panel-generate" aria-selected="true">Generate</button>
       <button role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1">Check</button>
+      <button role="tab" id="tab-watch" aria-controls="panel-watch" aria-selected="false" tabindex="-1">Watch</button>
       <button role="tab" id="tab-privacy" aria-controls="panel-privacy" aria-selected="false" tabindex="-1">Privacy</button>
     </nav>
     <nav class="lk-switch" aria-label="Tools">
@@ -271,6 +272,79 @@
       </div>
     </section>
 
+    <!-- ================= Watch ================= -->
+    <section id="panel-watch" role="tabpanel" aria-labelledby="tab-watch" hidden>
+      <div class="card watch-card">
+        <div class="card-head"><h2>Breach watch</h2><span class="muted small">for all your passwords at once</span></div>
+        <p class="hint watch-lead">Open your password manager’s CSV export to find passwords that appeared in data breaches, passwords used on more than one site, and sites that have been breached. The file is read in this browser and never uploaded. Passwords are hashed straight away and only the hashes are kept, until you clear them or leave the page.</p>
+        <div class="watch-pick">
+          <label class="btn primary file-btn" for="wt-file">Choose export (.csv)</label>
+          <input id="wt-file" class="sr-only" type="file" accept=".csv,text/csv">
+          <button class="btn" id="wt-clear" type="button" disabled>Clear</button>
+        </div>
+        <details class="watch-paste">
+          <summary>Or paste CSV</summary>
+          <label for="wt-text" class="sr-only">CSV export</label>
+          <textarea id="wt-text" rows="4" class="mono" spellcheck="false" autocomplete="off" placeholder="name,url,username,password"></textarea>
+          <div class="btn-row"><button class="btn" id="wt-go" type="button">Check pasted CSV</button></div>
+        </details>
+        <details class="watch-how">
+          <summary>How to export</summary>
+          <ul>
+            <li><strong>Bitwarden:</strong> Tools, Export vault, File format .csv.</li>
+            <li><strong>1Password:</strong> File, Export, CSV.</li>
+            <li><strong>Apple Passwords:</strong> File, Export All Passwords.</li>
+            <li><strong>Chrome or Edge:</strong> Password Manager, Settings, Export passwords.</li>
+            <li><strong>Firefox:</strong> Passwords, ⋯ menu, Export Passwords (includes when each was last changed).</li>
+            <li><strong>KeePassXC, Proton Pass, LastPass, Dashlane:</strong> their CSV export works too.</li>
+          </ul>
+          <p>An export holds every password in plain text. Delete the file when you’re done.</p>
+        </details>
+        <div id="wt-status" class="breach-status" aria-live="polite" hidden></div>
+        <p id="wt-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div class="card" id="wt-results-card" hidden>
+        <div class="card-head">
+          <h2>Results</h2>
+          <label class="switch small"><input type="checkbox" id="wt-all"><span></span>Show all</label>
+        </div>
+        <div id="wt-summary" class="watch-summary"></div>
+        <ul id="wt-results" class="watch-list"></ul>
+        <details class="privacy">
+          <summary>What was sent?</summary>
+          <div id="wt-sent"></div>
+        </details>
+      </div>
+
+      <div class="card" id="wt-sites-card">
+        <div class="card-head">
+          <h2>Watched sites</h2>
+          <label class="switch small"><input type="checkbox" id="wt-remember"><span></span>Remember on this device</label>
+        </div>
+        <p class="hint">Keep a list of site names (no usernames or passwords) in this browser. Each time you open this tab, Latchkey checks them against the latest breach list and shows what’s new since your last look.</p>
+        <div id="wt-sites-body" hidden>
+          <div class="watch-add">
+            <label for="wt-site" class="sr-only">Site to watch</label>
+            <input id="wt-site" type="text" placeholder="example.com" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="url">
+            <button class="btn" id="wt-add" type="button">Add</button>
+            <button class="btn" id="wt-add-import" type="button" hidden>Add sites from export</button>
+          </div>
+          <div id="wt-watch-status" class="watch-summary"></div>
+          <ul id="wt-watch" class="watch-list"></ul>
+          <div class="btn-row">
+            <button class="btn" id="wt-seen" type="button" hidden>Mark all as seen</button>
+          </div>
+          <details class="watch-sites">
+            <summary><span id="wt-site-count">0 sites</span></summary>
+            <ul id="wt-site-list" class="site-chips"></ul>
+          </details>
+        </div>
+      </div>
+
+      <p class="hint watch-credit">Breach data: <a href="https://haveibeenpwned.com/" rel="noreferrer">Have I Been Pwned</a> (CC BY 4.0) and its <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Pwned Passwords</a>.</p>
+    </section>
+
     <!-- ================= Privacy ================= -->
     <section id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy" hidden>
       <div class="card prose">
@@ -280,7 +354,8 @@
           <li><strong>Analyzed here.</strong> The strength check runs entirely in this page against word lists bundled with the app.</li>
           <li><strong>Only 5 characters of a hash leave.</strong> The breach check hashes the password with SHA-1 locally and sends just the first 5 characters of that hash to Have I Been Pwned. It gets back hundreds of possible matches (plus fake padding entries) and compares them here. Open “What was sent?” on the Check tab to see the exact request.</li>
           <li><strong>Nothing else is contacted.</strong> A strict Content Security Policy blocks every other connection, including analytics, fonts and CDNs. No cookies are set.</li>
-          <li><strong>Nothing is saved.</strong> Only your settings (theme, generator options, policy choice) are stored in this browser. Passwords, personal words and results never are.</li>
+          <li><strong>Breach watch stays here too.</strong> A password export is read in this page and never uploaded. Each password is hashed at once and checked the same 5-character way; sites are matched against Have I Been Pwned’s public list of breached sites, downloaded whole from this site, so no site name is looked up.</li>
+          <li><strong>Nothing is saved.</strong> Only your settings (theme, generator options, policy choice) are stored in this browser, plus the watched site names if you turn that on. Passwords, usernames, personal words and results never are.</li>
         </ul>
       </div>
 
@@ -323,7 +398,7 @@
 
       <div class="card prose small-print">
         <h2>Credits</h2>
-        <p>The strength estimator follows the approach of <a href="https://github.com/dropbox/zxcvbn" rel="noreferrer">zxcvbn</a> by Dan Wheeler (MIT) and uses its keyboard layouts and English and name frequency lists. Leaked-password ranks come from the top 100,000 in <a href="https://github.com/danielmiessler/SecLists" rel="noreferrer">SecLists</a> (MIT). Passphrases use the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a> (CC BY 3.0 US). Breach data comes from <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned’s Pwned Passwords</a> (CC BY 4.0).</p>
+        <p>The strength estimator follows the approach of <a href="https://github.com/dropbox/zxcvbn" rel="noreferrer">zxcvbn</a> by Dan Wheeler (MIT) and uses its keyboard layouts and English and name frequency lists. Leaked-password ranks come from the top 100,000 in <a href="https://github.com/danielmiessler/SecLists" rel="noreferrer">SecLists</a> (MIT). Passphrases use the <a href="https://www.eff.org/dice" rel="noreferrer">EFF large word list</a> (CC BY 3.0 US). Breach data comes from <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Have I Been Pwned’s Pwned Passwords</a> and the <a href="https://haveibeenpwned.com/" rel="noreferrer">Have I Been Pwned</a> list of breached sites (CC BY 4.0).</p>
         <p>Crack-time figures are estimates that assume the attacker tries the most likely guesses first. Real attacks vary.</p>
       </div>
     </section>
@@ -334,7 +409,7 @@
   <script type="application/json" id="mini-help">{
     "groups": [
       ["Anywhere", [
-        ["1 2 3", "Generate, Check, Privacy"],
+        ["1 2 3 4", "Generate, Check, Watch, Privacy"],
         ["N", "New password"],
         ["C", "Copy password"],
         ["P W M", "Password, passphrase or template mode"],

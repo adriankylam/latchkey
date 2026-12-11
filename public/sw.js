@@ -21,15 +21,15 @@
 // (tests/sw-csp.test.mjs keeps them in step).
 self.MINI_SW = {
   name: 'latchkey',
-  version: '1.3.2',
+  version: '1.4.0',
   pages: ['/passwords/', '/2fa/', '/paste/'],
   files: [
     '/passwords/', '/2fa/', '/paste/', '/manifest.webmanifest', '/favicon.ico',
     '/shared/mini.1.3.0.js', '/shared/mini-stats.1.2.0.js',
-    '/common/latchkey.1.3.0.css', '/common/latchkey.1.2.0.js',
+    '/common/latchkey.1.3.0.css', '/common/latchkey.1.3.0.js',
     '/icons/icon.v4.svg', '/icons/favicon.v4.ico', '/icons/apple-touch-icon.v4.png', '/icons/icon-192.v4.png', '/icons/icon-512.v4.png', '/icons/maskable-512.v4.png',
-    '/passwords/assets/2.3.1/style.css', '/passwords/assets/2.3.1/load-check.js', '/passwords/assets/2.3.1/app.js', '/passwords/assets/2.3.1/random.js', '/passwords/assets/2.3.1/password-gen.js', '/passwords/assets/2.3.1/passphrase.js',
-    '/passwords/assets/2.3.1/strength.js', '/passwords/assets/2.3.1/adjacency.js', '/passwords/assets/2.3.1/policy.js', '/passwords/assets/2.3.1/hibp.js',
+    '/passwords/assets/2.4.0/style.css', '/passwords/assets/2.4.0/load-check.js', '/passwords/assets/2.4.0/app.js', '/passwords/assets/2.4.0/random.js', '/passwords/assets/2.4.0/password-gen.js', '/passwords/assets/2.4.0/passphrase.js',
+    '/passwords/assets/2.4.0/strength.js', '/passwords/assets/2.4.0/adjacency.js', '/passwords/assets/2.4.0/policy.js', '/passwords/assets/2.4.0/hibp.js', '/passwords/assets/2.4.0/watch.js', '/passwords/assets/2.4.0/watch-ui.js',
     '/2fa/css/app.2.1.1.css', '/2fa/js/otp.2.0.0.js', '/2fa/js/app.2.1.0.js', '/2fa/vendor/qrcode-4.0.0.js',
     '/paste/css/paste.1.0.0.css', '/paste/js/app.1.0.0.js', '/paste/js/crypto.1.0.0.js',
   ],

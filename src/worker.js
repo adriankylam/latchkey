@@ -18,6 +18,10 @@
 //                               same statement, so only one reader ever gets it
 //   POST /api/paste/:id/delete  JSON {token}: the sender deletes it early
 //
+//   GET  /api/breaches          Have I Been Pwned's public list of breached
+//                               sites, trimmed and cached, for Breach watch on
+//                               the Passwords page (see breaches() below)
+//
 // Storage is a D1 database bound as DB (D1 rather than KV because KV is
 // eventually consistent, so two readers could both open a burn paste). The
 // table is created on first use. Without the binding every call answers 503
@@ -223,7 +227,64 @@ async function remove(request, env, url, id) {
   return json(200, { deleted: true });
 }
 
-async function api(request, env, url) {
+// ---------------------------------------------------------------- breaches
+// Breach watch (Passwords page, Watch tab) matches the visitor's sites against
+// Have I Been Pwned's list of breached sites in the browser. This route only
+// hands out that public list: it takes no input, so no site, username or
+// password ever reaches it, and the page needs no new host in its CSP.
+// The list (~900 breaches) is fetched from HIBP at most every few hours per
+// Cloudflare location (Cache API) and trimmed to what the page shows.
+// HIBP's breach data is CC BY 4.0; the page credits and links it.
+export const BREACHES = {
+  source: 'https://haveibeenpwned.com/api/v3/breaches',
+  ttl: 6 * 3600, // seconds a copy is reused
+};
+
+export function trimBreaches(list) {
+  if (!Array.isArray(list)) throw new Error('bad breach list');
+  return list
+    .filter((b) => b && typeof b.Domain === 'string' && b.Domain && !b.IsFabricated && !b.IsSpamList && !b.IsRetired)
+    .map((b) => ({
+      name: String(b.Name || ''),
+      title: String(b.Title || b.Name || ''),
+      domain: b.Domain.toLowerCase(),
+      breachDate: String(b.BreachDate || ''),
+      addedDate: String(b.AddedDate || ''),
+      pwnCount: Number(b.PwnCount) || 0,
+      dataClasses: Array.isArray(b.DataClasses) ? b.DataClasses.map(String).slice(0, 20) : [],
+      verified: !!b.IsVerified,
+    }));
+}
+
+async function breaches(request, env, ctx, url) {
+  if (request.method !== 'GET') return fail(405, 'method-not-allowed', { Allow: 'GET' });
+  if (!(await allowed(env.READ_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request(url.origin + '/api/breaches?cache=1');
+  const hit = cache && await cache.match(key);
+  if (hit) return hit;
+  let list;
+  try {
+    const res = await (env.BREACH_FETCH || fetch)(BREACHES.source, {
+      headers: { 'User-Agent': 'Latchkey-breach-watch', Accept: 'application/json' },
+    });
+    if (!res.ok) return fail(502, 'upstream');
+    list = trimBreaches(await res.json());
+  } catch {
+    return fail(502, 'upstream');
+  }
+  const out = json(200, { updated: new Date(nowSeconds(env) * 1000).toISOString(), source: 'https://haveibeenpwned.com', licence: 'CC BY 4.0', breaches: list }, {
+    'Cache-Control': `public, max-age=${BREACHES.ttl}`,
+  });
+  if (cache) {
+    const put = cache.put(key, out.clone());
+    if (ctx?.waitUntil) ctx.waitUntil(put); else await put;
+  }
+  return out;
+}
+
+async function api(request, env, url, ctx) {
+  if (url.pathname === '/api/breaches') return breaches(request, env, ctx, url);
   if (!env.DB) return fail(503, 'not-configured');
   const parts = url.pathname.split('/').filter(Boolean); // ['api', 'paste', id?, action?]
   if (parts[1] !== 'paste' || parts.length > 4) return fail(404, 'not-found');
@@ -240,11 +301,11 @@ async function api(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-      try { return await api(request, env, url); } catch (e) {
-        console.error('paste api error', e && e.message);
+      try { return await api(request, env, url, ctx); } catch (e) {
+        console.error('api error', e && e.message);
         return fail(500, 'server-error');
       }
     }

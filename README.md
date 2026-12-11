@@ -6,16 +6,17 @@ Latchkey combines two earlier apps, PassCheck and 2FA Toolkit, in one installabl
 
 | Page | Tabs | Network |
 | --- | --- | --- |
-| `/passwords/` | Generate, Check, Privacy | This site, plus `api.pwnedpasswords.com` for the optional breach check |
+| `/passwords/` | Generate, Check, Watch, Privacy | This site (including the public breach list from `/api/breaches`), plus `api.pwnedpasswords.com` for the optional breach checks |
 | `/2fa/` | Code, Scan, Create, Self-test | **No data sent** (`connect-src 'none'`); only loads the shared stylesheet (and, when opened, the app switcher's list) from adrianlam.com |
 | `/paste/` | New paste, open a link | This site's `/api/paste` only, which receives text already encrypted in the browser |
 
 They are separate pages so each keeps its own Content Security Policy: the 2FA page can't contact any server. The header switch (or <kbd>S</kbd>, which moves to the next tool) moves between them, and `/` opens Passwords.
 
 - **Passwords**: passwords, EFF passphrases (with a Diceware mode), templates and bulk generation; a zxcvbn-style strength estimate with crack times; policy checks (NIST SP 800-63B-4, PCI DSS 4.0 or your own); and a Have I Been Pwned breach check that sends only the first 5 characters of the SHA-1 hash, with padding.
+- **Breach watch** (Passwords, Watch tab): open a password manager's CSV export (Bitwarden, 1Password, Apple, Chrome, Firefox, KeePassXC, Proton Pass, LastPass, Dashlane) to find passwords seen in breaches, passwords used on more than one login, and sites that have been breached, with "after you last changed this password" when the export has change dates (Firefox, Proton Pass). The file is read in the browser and never uploaded; each password is hashed at once and only the hash is kept in memory. Passwords are checked the same 5-character k-anonymity way. Sites are matched against Have I Been Pwned's public list of breached sites, which the page downloads whole from this site's `/api/breaches` (the Worker fetches and caches it for 6 hours), so no site name is ever looked up. Optionally (off by default) it remembers site names only in `localStorage` and shows breaches added since your last look each time you open the tab. Email lookups (HIBP's paid API) aren't included.
 - **2FA**: live TOTP and HOTP codes from a secret or `otpauth://` link, QR scanning from an image, paste or camera, link and QR creation, and a self-test against every RFC 4226 and RFC 6238 test vector.
 - **Paste**: an encrypted pastebin in the style of PrivateBin. The browser encrypts the text (AES-256-GCM, a new random 256-bit key per paste) and the key goes in the link after the `#`, which browsers never send, so the server only stores ciphertext. Optional password (PBKDF2-SHA-256, 600,000 rounds, mixed with the link key), expiry from 5 minutes to 30 days, burn after reading (asks before opening, so link previews can't use up the read), a delete button for the sender, up to 512 KB of text. Trusted Types are enforced and decrypted text is only ever set as text.
-- **Privacy**: nothing you type is stored, only settings. No cookies, analytics or third-party scripts, styles or fonts. Cloudflare's own Web Analytics is off for the account, so no beacon is added.
+- **Privacy**: nothing you type is stored, only settings. No cookies, analytics or third-party scripts, styles or fonts. Pages send `Cache-Control: no-transform` so Cloudflare doesn't add its analytics beacon.
 
 Add `?solo` to show just the tool, with no bar, brand or switch. Add a tab to show only that tab: `/passwords/?solo#generate`, `#check`, `/2fa/?solo#code`, `#scan`, `#create`, `#test`.
 
@@ -35,12 +36,12 @@ The 2FA page also works straight from disk (`public/2fa/index.html`).
 | `public/passwords/` | Passwords page, its code in `assets/<version>/` and word lists in `data/` (sources in `data/SOURCES.md`) |
 | `public/2fa/` | 2FA page: OTP logic and test vectors in `js/otp.*.js`, the UI in `js/app.*.js`, the QR library in `vendor/` |
 | `public/paste/` | Paste page: encryption in `js/crypto.*.js`, the UI in `js/app.*.js` |
-| `src/worker.js` | The Worker behind `/api/paste` (D1 store, expiry, burn after reading, rate limits) |
+| `src/worker.js` | The Worker behind `/api/paste` (D1 store, expiry, burn after reading, rate limits) and `/api/breaches` (HIBP's public breach list, trimmed and cached) |
 | `public/common/` | Header brand, tool switch, <kbd>S</kbd> shortcut and service worker registration |
 | `public/shared/` | The shared mini-apps template (see below). Don't edit here |
 | `public/_headers`, `_redirects`, `sw.js` | Per-page CSPs and cache rules, `/` → `/passwords/`, and the offline cache (the word lists are cached on first use, not on install) |
 
-**Changing a file.** Every CSS and JS file has a version in its path and is cached for a year, so a changed file needs a new path (for example `passwords/assets/2.3.1/`). Update the references in the page, `sw.js` and `tests/logic.test.mjs`, and bump `VERSION` in `sw.js`.
+**Changing a file.** Every CSS and JS file has a version in its path and is cached for a year, so a changed file needs a new path (for example `passwords/assets/2.4.0/`). Update the references in the page, `sw.js` and `tests/logic.test.mjs`, and bump `VERSION` in `sw.js`.
 
 ## Tests
 
@@ -54,7 +55,7 @@ node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/,paste/
 
 ## Deploy
 
-The Cloudflare Worker `latchkey` (`wrangler.jsonc`), deployed by Workers Builds on every push to `main`. The static files in `public/` are served without running any code. `src/worker.js` runs only for `/api/*` (the Paste store). It has no cron: expired pastes are never served and are deleted when the next paste is made. There is no workers.dev address and no preview URLs. Workers Builds doesn't build other branches, so check a branch with `npx wrangler deploy --dry-run`. The repo and Worker were both called `2fa-toolkit` until December 2026; the Worker's name in the dashboard and in `wrangler.jsonc` must match.
+The Cloudflare Worker `latchkey` (`wrangler.jsonc`), deployed by Workers Builds on every push to `main`. The static files in `public/` are served without running any code. `src/worker.js` runs only for `/api/*` (the Paste store and the breach list). It has no cron: expired pastes are never served and are deleted when the next paste is made. There is no workers.dev address and no preview URLs. Workers Builds doesn't build other branches, so check a branch with `npx wrangler deploy --dry-run`. The repo and Worker were both called `2fa-toolkit` until December 2026; the Worker's name in the dashboard and in `wrangler.jsonc` must match.
 
 **Paste storage.** Paste keeps encrypted pastes in the D1 database `latchkey-paste`, bound as `DB` in `wrangler.jsonc`. The table is created on first use. Without the binding the API answers 503 and the Paste page says storage isn't set up. The two rate limits (`CREATE_LIMIT`, `READ_LIMIT`) need no setup.
 

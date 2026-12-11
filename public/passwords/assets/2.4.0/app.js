@@ -1,10 +1,12 @@
-// PassCheck UI. Everything here runs locally; the only network request the
-// page makes is the hash-prefix lookup in hibp.js (and same-origin files).
+// PassCheck UI. Everything here runs locally; the only network requests the
+// page makes are the hash-prefix lookups in hibp.js and same-origin files
+// (including the public breach list for the Watch tab, watch-ui.js).
 import * as gen from './password-gen.js';
 import * as pp from './passphrase.js';
 import * as st from './strength.js';
 import * as pol from './policy.js';
 import * as hibp from './hibp.js';
+import { initWatch, hasWatchData, clearWatch, onWatchShown } from './watch-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -80,7 +82,7 @@ function toggleTheme() {
 
 // ---------------------------------------------------------------- tabs
 
-const TABS = ['generate', 'check', 'privacy'];
+const TABS = ['generate', 'check', 'watch', 'privacy'];
 function showTab(name, focus = false) {
   if (!TABS.includes(name)) name = 'generate';
   for (const t of TABS) {
@@ -95,6 +97,7 @@ function showTab(name, focus = false) {
   save();
   history.replaceState(null, '', name === 'generate' ? location.pathname + location.search : `#${name}`);
   if (name === 'check') ensureDictionaries();
+  if (name === 'watch') onWatchShown();
 }
 
 // ---------------------------------------------------------------- generator
@@ -664,7 +667,7 @@ function initChecker() {
 
 let lastActive = Date.now();
 function hasSensitive() {
-  return !!(current?.value || bulkItems.length || $('ck-input').value || $('ck-personal').value || $('pp-dice-input').value);
+  return !!(current?.value || bulkItems.length || $('ck-input').value || $('ck-personal').value || $('pp-dice-input').value || hasWatchData());
 }
 function clearEverything() {
   current = null;
@@ -684,6 +687,7 @@ function clearEverything() {
   rev.setAttribute('aria-pressed', 'false');
   $('ck-input').type = 'password';
   hibp.clearCache();
+  clearWatch();
   resetBreach();
   runCheck();
 }
@@ -738,7 +742,7 @@ function initKeys() {
     }
     const k = e.key;
     const acts = {
-      1: () => showTab('generate'), 2: () => showTab('check'), 3: () => showTab('privacy'),
+      1: () => showTab('generate'), 2: () => showTab('check'), 3: () => showTab('watch'), 4: () => showTab('privacy'),
       n: () => { showTab('generate'); generate(); },
       c: () => copyText(current?.value),
       p: () => { showTab('generate'); setMode('password'); },
@@ -774,6 +778,7 @@ initSettings();
 initGenerator();
 initChecker();
 initPolicy();
+initWatch({ toast });
 initKeys();
 initIdle();
 initOffline();
