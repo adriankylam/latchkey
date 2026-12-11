@@ -11,7 +11,6 @@
 //   kit-files        src/lib/http.js and tools/rev.js, where present, are untouched kit copies
 //   workers-dev      wrangler.jsonc sets "workers_dev": false
 //   preview-urls     wrangler.jsonc sets "preview_urls": false
-//   routes           the domain is in "routes" with "custom_domain": true
 //   compat-date      "compatibility_date" is the kit's date (bumped for all apps together)
 //   assets-dir       assets.directory is ./public (or ./dist for a built app)
 //   run-worker-first a Worker runs only on /api/* (assets.run_worker_first: ["/api/*"])
@@ -68,8 +67,8 @@ export function kitCheck(app = '.') {
   if (w) {
     if (w.workers_dev !== false) add('workers-dev', 'wrangler.jsonc: set "workers_dev": false (no workers.dev address)');
     if (w.preview_urls !== false) add('preview-urls', 'wrangler.jsonc: set "preview_urls": false');
-    const routes = Array.isArray(w.routes) ? w.routes : [];
-    if (!routes.some((r) => r && r.custom_domain === true)) add('routes', 'wrangler.jsonc: list the domain in "routes" with "custom_domain": true');
+    // Domains are not required in "routes": wrangler deploy replaces the Worker's custom
+    // domains with that list, so a list that misses one set in the dashboard removes it.
     if (w.compatibility_date !== COMPAT_DATE) add('compat-date', `wrangler.jsonc: compatibility_date is ${w.compatibility_date}, the kit's is ${COMPAT_DATE}`);
     const dir = (w.assets && w.assets.directory || '').replace(/\/$/, '');
     if (!['./public', 'public', './dist', 'dist'].includes(dir)) add('assets-dir', `wrangler.jsonc: assets.directory is "${dir || '(none)'}"; serve ./public so repo files can't be served`);
