@@ -1,6 +1,6 @@
 # Latchkey
 
-Make and check passwords, and generate 2FA codes, all in your browser. Live at **[keys.adrianlam.com](https://keys.adrianlam.com)**.
+Make and check passwords, generate 2FA codes, and share text through encrypted links that expire. Live at **[keys.adrianlam.com](https://keys.adrianlam.com)**.
 
 Latchkey combines two earlier apps, PassCheck and 2FA Toolkit, in one installable app with no analytics.
 
@@ -8,11 +8,13 @@ Latchkey combines two earlier apps, PassCheck and 2FA Toolkit, in one installabl
 | --- | --- | --- |
 | `/passwords/` | Generate, Check, Privacy | This site, plus `api.pwnedpasswords.com` for the optional breach check |
 | `/2fa/` | Code, Scan, Create, Self-test | **No data sent** (`connect-src 'none'`); only loads the shared stylesheet (and, when opened, the app switcher's list) from adrianlam.com |
+| `/paste/` | New paste, open a link | This site's `/api/paste` only, which receives text already encrypted in the browser |
 
-They are separate pages so each keeps its own Content Security Policy: the 2FA page can't contact any server. The header switch (or <kbd>S</kbd>) moves between them, and `/` opens Passwords.
+They are separate pages so each keeps its own Content Security Policy: the 2FA page can't contact any server. The header switch (or <kbd>S</kbd>, which moves to the next tool) moves between them, and `/` opens Passwords.
 
 - **Passwords**: passwords, EFF passphrases (with a Diceware mode), templates and bulk generation; a zxcvbn-style strength estimate with crack times; policy checks (NIST SP 800-63B-4, PCI DSS 4.0 or your own); and a Have I Been Pwned breach check that sends only the first 5 characters of the SHA-1 hash, with padding.
 - **2FA**: live TOTP and HOTP codes from a secret or `otpauth://` link, QR scanning from an image, paste or camera, link and QR creation, and a self-test against every RFC 4226 and RFC 6238 test vector.
+- **Paste**: an encrypted pastebin in the style of PrivateBin. The browser encrypts the text (AES-256-GCM, a new random 256-bit key per paste) and the key goes in the link after the `#`, which browsers never send, so the server only stores ciphertext. Optional password (PBKDF2-SHA-256, 600,000 rounds, mixed with the link key), expiry from 5 minutes to 30 days, burn after reading (asks before opening, so link previews can't use up the read), a delete button for the sender, up to 512 KB of text. Trusted Types are enforced and decrypted text is only ever set as text.
 - **Privacy**: nothing you type is stored, only settings. No cookies, analytics or third-party scripts, styles or fonts. Pages send `Cache-Control: no-transform` so Cloudflare doesn't add its analytics beacon.
 
 Add `?solo` to show just the tool, with no bar, brand or switch. Add a tab to show only that tab: `/passwords/?solo#generate`, `#check`, `/2fa/?solo#code`, `#scan`, `#create`, `#test`.
@@ -32,7 +34,9 @@ The 2FA page also works straight from disk (`public/2fa/index.html`).
 | --- | --- |
 | `public/passwords/` | Passwords page, its code in `assets/<version>/` and word lists in `data/` (sources in `data/SOURCES.md`) |
 | `public/2fa/` | 2FA page: OTP logic and test vectors in `js/otp.*.js`, the UI in `js/app.*.js`, the QR library in `vendor/` |
-| `public/common/` | Header brand, Passwords/2FA switch, <kbd>S</kbd> shortcut and service worker registration |
+| `public/paste/` | Paste page: encryption in `js/crypto.*.js`, the UI in `js/app.*.js` |
+| `src/worker.js` | The Worker behind `/api/paste` (D1 store, expiry, burn after reading, rate limits) |
+| `public/common/` | Header brand, tool switch, <kbd>S</kbd> shortcut and service worker registration |
 | `public/shared/` | The shared mini-apps template (see below). Don't edit here |
 | `public/_headers`, `_redirects`, `sw.js` | Per-page CSPs and cache rules, `/` → `/passwords/`, and the offline cache for both pages |
 
@@ -43,10 +47,10 @@ The 2FA page also works straight from disk (`public/2fa/index.html`).
 ```sh
 npm test
 npm install --no-save playwright-core
-node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/
+node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/,paste/
 ```
 
-The smoke test opens both pages in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin except the shared stylesheet and app list on adrianlam.com, checks the app switcher's position, and checks the <kbd>S</kbd> switch and `?solo` links. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push.
+`tests/paste.test.mjs` runs the Worker against Node's built-in SQLite standing in for D1, with the real encryption code. The smoke test opens all three pages in headless Chrome (desktop and phone, light and dark) and fails on any console error; `smoke-extra.mjs` also runs the 2FA self-test, checks that the 2FA page requests nothing from another origin except the shared stylesheet and app list on adrianlam.com, checks the app switcher's position, and checks the <kbd>S</kbd> switch and `?solo` links, and on Paste creates and opens pastes (including a burn paste with a password) through the real Worker. Set `CHROME_PATH` if Chrome isn't in the usual place. GitHub Actions runs both on every push.
 
 ## Deploy
 

@@ -31,4 +31,4 @@ jobs:
       - name: Smoke test in Chrome
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --omit=dev playwright-core@1.65
-          node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/
+          node .github/smoke.mjs public .github/smoke-extra.mjs passwords/,2fa/,paste/

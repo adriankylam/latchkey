@@ -1,0 +1,42 @@
+/* Latchkey Paste 1.0.0. Builds on the 2FA page's stylesheet (cards, buttons,
+   fields), loaded before this one, and the shared header (latchkey.*.css). */
+
+.paste-title { color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+.paste-text { min-height: 220px; font-size: 14px; line-height: 1.5; }
+.paste-size.over { color: var(--err); }
+
+input[type="password"] {
+  width: 100%; font: inherit; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none;
+}
+input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.settings { align-items: flex-end; }
+.paste-pw { flex: 1 1 220px; }
+.paste-check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; flex-basis: 100%; }
+.paste-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+.paste-actions { margin-top: 18px; }
+.paste-keys { margin: 0; }
+
+.paste-link { font-size: 14px; }
+.paste-note { margin: 0 0 12px; }
+.paste-note:empty { display: none; }
+#open-form .field-label { margin-top: 4px; }
+
+.paste-out {
+  margin: 0; padding: 14px; max-height: 60vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: 14px; line-height: 1.5; color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.paste-out:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Ctrl+Enter means nothing on a touch screen. */
+@media (hover: none) { .paste-keys { display: none; } }
+
+@media (max-width: 640px) {
+  .paste-title { display: none; }
+  .topbar:has(.paste-title) { grid-template-columns: 1fr auto; }
+  .paste-text { min-height: 180px; }
+}

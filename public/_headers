@@ -6,6 +6,10 @@
 #   /2fa/       connect-src 'none': nothing typed into the page can leave it.
 #   /passwords/ connect-src 'self' plus api.pwnedpasswords.com, only for the
 #               breach check (5 characters of a SHA-1 hash) and word lists.
+#   /paste/     connect-src 'self': only this site's /api/paste, which gets
+#               text already encrypted in the browser. Trusted Types are
+#               required (one policy, latchkey-sw, only for the service worker's
+#               URL), so no script can write HTML from a string.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
@@ -15,6 +19,11 @@
 /2fa/*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; font-src 'none'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+/paste/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types latchkey-sw
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), clipboard-write=(self)
+  X-Robots-Tag: noindex, nofollow
 
 /passwords/*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://adrianlam.com; frame-src https://adrianlam.com; img-src 'self' data:; connect-src 'self' https://api.pwnedpasswords.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
@@ -37,6 +46,8 @@
   Cache-Control: no-cache, no-transform
 /passwords/
   Cache-Control: no-cache, no-transform
+/paste/
+  Cache-Control: no-cache, no-transform
 
 # These paths only hold files with a version in their path, so they can be
 # cached for a year. Word lists (passwords/data/) keep the default.
@@ -47,6 +58,10 @@
 /2fa/vendor/*
   Cache-Control: public, max-age=31536000, immutable
 /passwords/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/paste/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/paste/js/*
   Cache-Control: public, max-age=31536000, immutable
 /shared/*
   Cache-Control: public, max-age=31536000, immutable

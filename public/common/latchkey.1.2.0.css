@@ -1,5 +1,5 @@
-/* Latchkey 1.1.4: the header parts both pages share (icon + name and the
-   Passwords / 2FA switch), so moving between them doesn't shift anything.
+/* Latchkey 1.2.0: the header parts every page shares (icon + name and the
+   Passwords / 2FA / Paste switch), so moving between them doesn't shift anything.
    Loaded after each page's own stylesheet. Colours come from the shared
    stylesheet (adrianlam.com/shared/1/mini.css). */
 
@@ -8,6 +8,7 @@
    little taller on 2FA (its tabs are bigger). */
 :root { --app-icon-mid: 37px; }
 :root:has(.topbar) { --app-icon-mid: 39px; }
+:root:has(.paste-title) { --app-icon-mid: 34px; } /* Paste: no tabs in its header */
 
 .lk-brand { margin: 0; font: 700 18px/1.2 var(--mini-font); letter-spacing: -0.01em; }
 .lk-brand a { display: inline-flex; align-items: center; gap: 10px; color: var(--mini-text); text-decoration: none; }
@@ -35,7 +36,10 @@
   :root, :root:has(.topbar) { --app-icon-mid: 35px; }
   .lk-brand { font-size: 17px; }
   .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
-  .lk-switch a { padding: 6px 12px; }
+  .lk-switch a { padding: 6px 9px; }
+}
+@media (max-width: 360px) {
+  .lk-brand .mini-brand-name { display: none; }
 }
 
 /* ?solo: just the tool (see latchkey.*.js). */
