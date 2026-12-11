@@ -11,8 +11,12 @@
 // shared/, icons/*.vN.*) never change, so they come from the cache. Everything
 // else (the pages, word lists) goes to the network first and falls back to the
 // cache offline, so an update is never hidden behind a stale copy.
+//
+// The word lists (about 1.4 MB) are NOT installed up front: the Passwords page
+// fetches them only when someone opens the strength check or makes a
+// passphrase, and they're cached then, so they work offline after first use.
 // Bump VERSION whenever a file below changes.
-const VERSION = 'latchkey-1.3.1';
+const VERSION = 'latchkey-1.3.2';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'paste/', 'manifest.webmanifest', 'favicon.ico',
@@ -21,7 +25,6 @@ const FILES = [
   'icons/icon.v4.svg', 'icons/favicon.v4.ico', 'icons/apple-touch-icon.v4.png', 'icons/icon-192.v4.png', 'icons/icon-512.v4.png', 'icons/maskable-512.v4.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
   PW + 'strength.js', PW + 'adjacency.js', PW + 'policy.js', PW + 'hibp.js',
-  'passwords/data/passwords.txt', 'passwords/data/english.txt', 'passwords/data/names.txt', 'passwords/data/eff-large.txt',
   '2fa/css/app.2.1.1.css', '2fa/js/otp.2.0.0.js', '2fa/js/app.2.1.0.js', '2fa/vendor/qrcode-4.0.0.js',
   'paste/css/paste.1.0.0.css', 'paste/js/app.1.0.0.js', 'paste/js/crypto.1.0.0.js',
 ];
