@@ -31,6 +31,11 @@ export const LIMITS = {
   // Allowed lifetimes in seconds: 5 minutes, 1 hour, 1 day, 1 week, 30 days.
   // Nothing is kept forever.
   expiries: [300, 3600, 86400, 604800, 2592000],
+  // Most ciphertext (characters) the table holds across live pastes, about 300 MB. D1's free
+  // plan stops a database at 500 MB, and CREATE_LIMIT alone (10 a minute per IP, up to 700 KB
+  // each) would let one visitor fill that in about an hour. When full, new pastes get 507
+  // "full" until old ones expire; opening existing pastes keeps working.
+  maxStored: 300_000_000,
 };
 
 import { json as kitJson } from './lib/http.js';
@@ -144,6 +149,8 @@ async function create(request, env, url) {
   if (problem) return fail(problem === 'too-large' ? 413 : 400, problem);
 
   const now = nowSeconds(env);
+  const stored = await env.DB.prepare('SELECT COALESCE(SUM(LENGTH(ct)), 0) AS n FROM pastes WHERE expires_at > ?1').bind(now).first();
+  if (stored && stored.n + body.ct.length > LIMITS.maxStored) return fail(507, 'full');
   const id = randomId();
   const deleteToken = randomId();
   const expiresAt = now + body.expires;

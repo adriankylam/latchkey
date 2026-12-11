@@ -177,3 +177,22 @@ test('wrangler.jsonc runs the Worker only for /api/*', () => {
   assert.match(cfg, /"main":\s*"src\/worker\.js"/);
   assert.match(cfg, /"workers_dev":\s*false/);
 });
+
+test('new pastes are refused with 507 full once live pastes reach the storage cap', async () => {
+  const env = setup();
+  const saved = LIMITS.maxStored;
+  try {
+    await create(env, 'first');
+    const used = (await env.DB.prepare('SELECT SUM(LENGTH(ct)) AS n FROM pastes').first()).n;
+    LIMITS.maxStored = used + 10;
+    const { paste } = await pc.encryptPaste('second paste is longer than ten characters');
+    const res = await call(env, 'POST', '/api/paste', { body: { ...paste, expires: 300 } });
+    assert.equal(res.status, 507);
+    assert.equal((await res.json()).code, 'full');
+    // Expired pastes don't count.
+    clock += 7200;
+    await create(env, 'after expiry');
+  } finally {
+    LIMITS.maxStored = saved;
+  }
+});
