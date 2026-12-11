@@ -1,6 +1,8 @@
 // Latchkey Worker. Everything under public/ is still served as static files
 // without running this script; the Worker only answers /api/* (see
-// "run_worker_first" in wrangler.jsonc) and runs the hourly clean-up.
+// "run_worker_first" in wrangler.jsonc). It has no cron: expired pastes are
+// cleared when the next paste is made (the account's five free cron slots are
+// all spoken for).
 //
 // /api/paste is the store behind the Paste tool (public/paste/), an encrypted
 // pastebin in the style of PrivateBin. The browser encrypts the text before it
@@ -74,12 +76,31 @@ const SCHEMA = [
      delete_hash TEXT NOT NULL
    )`,
   'CREATE INDEX IF NOT EXISTS pastes_expires_at ON pastes (expires_at)',
+  // Running total of stored ciphertext, kept by the triggers below, so the storage cap
+  // costs one row read instead of a scan of every paste. (A scan on every create let one
+  // visitor at the rate limit burn through the account's shared D1 read allowance.)
+  'CREATE TABLE IF NOT EXISTS totals (k TEXT PRIMARY KEY, n INTEGER NOT NULL)',
+];
+// Run once per database, in one transaction: count what is already there, then let the
+// triggers keep the total. A second isolate doing the same at once changes nothing.
+const TOTALS = [
+  "INSERT OR IGNORE INTO totals (k, n) SELECT 'bytes', COALESCE(SUM(LENGTH(ct)), 0) FROM pastes",
+  `CREATE TRIGGER IF NOT EXISTS pastes_bytes_add AFTER INSERT ON pastes BEGIN
+     UPDATE totals SET n = n + LENGTH(NEW.ct) WHERE k = 'bytes';
+   END`,
+  `CREATE TRIGGER IF NOT EXISTS pastes_bytes_drop AFTER DELETE ON pastes BEGIN
+     UPDATE totals SET n = n - LENGTH(OLD.ct) WHERE k = 'bytes';
+   END`,
 ];
 
 let schemaReady = null;
 function ensureSchema(db) {
   if (!schemaReady) {
-    schemaReady = db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+    schemaReady = (async () => {
+      await db.batch(SCHEMA.map((s) => db.prepare(s)));
+      const have = await db.prepare("SELECT n FROM totals WHERE k = 'bytes'").first();
+      if (!have) await db.batch(TOTALS.map((s) => db.prepare(s)));
+    })().catch((e) => { schemaReady = null; throw e; });
   }
   return schemaReady;
 }
@@ -139,6 +160,10 @@ export function validPaste(p) {
   return null;
 }
 
+export function purgeExpired(db, now) {
+  return db.prepare('DELETE FROM pastes WHERE expires_at <= ?1').bind(now).run();
+}
+
 async function create(request, env, url) {
   const bad = badWrite(request, url);
   if (bad) return bad;
@@ -149,7 +174,10 @@ async function create(request, env, url) {
   if (problem) return fail(problem === 'too-large' ? 413 : 400, problem);
 
   const now = nowSeconds(env);
-  const stored = await env.DB.prepare('SELECT COALESCE(SUM(LENGTH(ct)), 0) AS n FROM pastes WHERE expires_at > ?1').bind(now).first();
+  // Clear expired pastes first (an index range, so it reads only those), then the total
+  // counts live pastes only.
+  await purgeExpired(env.DB, now);
+  const stored = await env.DB.prepare("SELECT n FROM totals WHERE k = 'bytes'").first();
   if (stored && stored.n + body.ct.length > LIMITS.maxStored) return fail(507, 'full');
   const id = randomId();
   const deleteToken = randomId();
@@ -223,12 +251,5 @@ export default {
     // Anything else that reaches the Worker (a path with no file) goes back to
     // the static assets, so 404s and redirects behave as before.
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
-  },
-
-  // Hourly: drop expired pastes. Reads already ignore them; this frees space.
-  async scheduled(_event, env) {
-    if (!env.DB) return;
-    await ensureSchema(env.DB);
-    await env.DB.prepare('DELETE FROM pastes WHERE expires_at <= ?1').bind(nowSeconds(env)).run();
   },
 };
