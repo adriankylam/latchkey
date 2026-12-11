@@ -12,7 +12,7 @@
  * every page's strict Content Security Policy. */
 (function () {
   'use strict';
-  var TABS = ['generate', 'check', 'privacy', 'code', 'scan', 'create', 'test'];
+  var TABS = ['generate', 'check', 'watch', 'privacy', 'code', 'scan', 'create', 'test'];
   var solo = /(^|[?&])solo(=|&|$)/.test(location.search.slice(1));
   if (solo) {
     document.documentElement.classList.add('lk-solo');
