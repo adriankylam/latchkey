@@ -44,6 +44,7 @@ export const LIMITS = {
   maxStored: 300_000_000,
 };
 
+import { guardPaused, retryAfter } from './lib/guard.js';
 import { json as kitJson } from './lib/http.js';
 
 const ID = /^[A-Za-z0-9_-]{22}$/; // 16 random bytes
@@ -172,6 +173,10 @@ async function create(request, env, url) {
   const bad = badWrite(request, url);
   if (bad) return bad;
   if (!(await allowed(env.CREATE_LIMIT, request))) return fail(429, 'slow-down', { 'Retry-After': '60' });
+  // Kennel's cost guard (src/lib/guard.js): D1 is nearly used up for the day and Paste is a big
+  // part of it, so new pastes wait until the reset. Opening existing pastes still works.
+  const paused = await guardPaused(env, 'latchkey:paste-new');
+  if (paused) return fail(429, 'slow-down', { 'Retry-After': String(retryAfter(paused)) });
   const { body, error } = await readJson(request);
   if (error) return error;
   const problem = validPaste(body);

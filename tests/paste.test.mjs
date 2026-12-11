@@ -233,3 +233,23 @@ test('new pastes are refused with 507 full once live pastes reach the storage ca
     LIMITS.maxStored = saved;
   }
 });
+
+test("Kennel's cost guard pauses new pastes (opening still works), and fails open", async () => {
+  const { resetGuardCache } = await import('../src/lib/guard.js');
+  resetGuardCache();
+  const env = setup({ GUARD: { flags: async () => ({}) } });
+  const made = await create(env);
+  resetGuardCache();
+  const until = new Date(Date.now() + 2 * 3600e3).toISOString();
+  const paused = { ...env, GUARD: { flags: async () => ({ 'latchkey:paste-new': { until, reason: 'D1 rows read at 85%', by: 'auto' } }) } };
+  const { paste } = await pc.encryptPaste('later', {});
+  const res = await call(paused, 'POST', '/api/paste', { body: { ...paste, expires: 3600 } });
+  assert.equal(res.status, 429);
+  assert.equal((await res.json()).code, 'slow-down');
+  assert.ok(Number(res.headers.get('Retry-After')) > 60);
+  assert.equal((await call(paused, 'GET', `/api/paste/${made.id}`, { origin: null })).status, 200);
+  resetGuardCache();
+  const broken = { ...env, GUARD: { flags: async () => { throw new Error('no entrypoint'); } } };
+  assert.equal((await call(broken, 'POST', '/api/paste', { body: { ...paste, expires: 3600 } })).status, 201);
+  resetGuardCache();
+});
