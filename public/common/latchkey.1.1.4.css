@@ -32,19 +32,28 @@
 }
 
 /* Wide screens: the page grows with the shared --mini-page width (up to
-   1480px, as these are small tools) and each tab's cards sit side by side,
+   1280px, as these are small tools) and each tab's cards sit side by side,
    input on the left and result on the right, instead of one narrow column. */
 @media (min-width: 1200px) {
   .top, .topbar, .privacy-note, main {
-    max-width: min(calc(var(--mini-page, 1200px) + 2 * var(--mini-gutter, 20px)), 1480px);
+    max-width: min(calc(var(--mini-page, 1200px) + 2 * var(--mini-gutter, 20px)), 1280px);
     padding-left: var(--mini-gutter, 20px); padding-right: var(--mini-gutter, 20px);
   }
   main > section[role="tabpanel"]:not([hidden]), main > .view:not([hidden]) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;
   }
-  main > section > :not(.card), #panel-generate > .bulk, #panel-privacy > .small-print { grid-column: 1 / -1; }
+  main > section > :not(.card), #panel-privacy > .small-print { grid-column: 1 / -1; }
+  /* Generate: the password and "Generate many" on the left, its settings on
+     the right; the last row takes any extra height so nothing gets stretched. */
+  #panel-generate:not([hidden]) { grid-template-rows: auto auto auto 1fr; }
   #panel-generate > .seg { justify-self: center; }
-  #panel-generate > .output-card { position: sticky; top: 16px; }
+  #panel-generate > .output-card { grid-column: 1; grid-row: 2; }
+  #panel-generate > .bulk { grid-column: 1; grid-row: 3; }
+  #panel-generate > .opts { grid-column: 2; grid-row: 2 / 5; }
+  /* Check: the password box across the top, then breaches beside the policy,
+     then the crack times across the bottom. */
+  #panel-check > .check-card, #panel-check > .card:not(.breach-card):not(.policy-card) { grid-column: 1 / -1; }
+  #panel-check > .card:not(.check-card):not(.breach-card):not(.policy-card) { grid-row: 3; }
 }
 
 /* ?solo: just the tool (see latchkey.*.js). */
