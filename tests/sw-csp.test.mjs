@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const headers = fs.readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
-const sw = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+const own = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+// sw.js loads the shared engine (importScripts), which runs under the same policy.
+const imported = [...own.matchAll(/importScripts\('([^']+)'\)/g)].map((m) => m[1]);
+const sw = own + imported.map((p) => fs.readFileSync(new URL('../public' + p, import.meta.url), 'utf8')).join('\n');
 
 function swPolicy() {
   const lines = headers.split('\n');
@@ -19,6 +22,13 @@ function swPolicy() {
   }
   assert.fail('/sw.js has a Content-Security-Policy');
 }
+
+test('the service worker CSP lets sw.js load the shared engine', () => {
+  const policy = swPolicy();
+  assert.ok(imported.length, 'sw.js loads the shared engine');
+  const scripts = (policy.match(/script-src ([^;]+)/) || [, ''])[1].split(/\s+/);
+  assert.ok(scripts.includes("'self'"), "/sw.js needs script-src 'self' for importScripts");
+});
 
 test('the service worker CSP allows every origin sw.js fetches', () => {
   const policy = swPolicy();
