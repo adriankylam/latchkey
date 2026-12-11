@@ -33,6 +33,8 @@ export const LIMITS = {
   expiries: [300, 3600, 86400, 604800, 2592000],
 };
 
+import { json as kitJson } from './lib/http.js';
+
 const ID = /^[A-Za-z0-9_-]{22}$/; // 16 random bytes
 const B64URL = /^[A-Za-z0-9_-]+$/;
 
@@ -47,9 +49,11 @@ const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000',
 };
 
-const json = (status, body, extra = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { ...SECURITY_HEADERS, ...extra } });
-const fail = (status, error, extra) => json(status, { error }, extra);
+// The kit's json() (src/lib/http.js, from mini-apps-shared) with this API's headers.
+// Errors are { error, code } like every app; here both are the same short slug,
+// which the page maps to a sentence.
+const json = (status, body, extra = {}) => kitJson(body, { status, headers: { ...SECURITY_HEADERS, ...extra } });
+const fail = (status, error, extra) => json(status, { error, code: error }, extra);
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pastes (

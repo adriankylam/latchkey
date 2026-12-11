@@ -191,9 +191,18 @@ for (const f of files) {
 
 for (const a of allow) if (!a.used) problems.push(`${rel(allowFile)}: "${a.t}" matches nothing; remove it`);
 
+// ---- 4. the app kit baseline (kit-check.mjs, installed beside this file) --
+let kitFailed = false;
+const kitCheck = new URL('./kit-check.mjs', import.meta.url);
+if (existsSync(kitCheck)) {
+  const { report } = await import(kitCheck.href);
+  kitFailed = report(app) !== 0;
+}
+
 if (problems.length) {
   console.error(`Mini-apps style check: ${problems.length} problem(s)\n` + problems.map((p) => '  - ' + p).join('\n'));
   console.error('\nSee github.com/adriankylam/mini-apps-shared#style-check. Deliberate exceptions go in .github/mini-style-allow.');
   process.exit(1);
 }
+if (kitFailed) process.exit(1);
 console.log(`Mini-apps style check: OK (script ${version}, ${localCss ? 'local' : 'live'} stylesheet, ${checked} app stylesheet(s))`);

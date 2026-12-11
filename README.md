@@ -24,7 +24,7 @@ Add `?solo` to show just the tool, with no bar, brand or switch. Add a tab to sh
 Plain HTML, CSS and JavaScript, with no build step and no frameworks.
 
 ```sh
-npm start          # python3 -m http.server 8080 -d public, then open /passwords/
+npm run dev        # wrangler dev (static files with their _headers, plus /api), then open /passwords/
 npx wrangler dev   # also applies _headers and _redirects
 ```
 

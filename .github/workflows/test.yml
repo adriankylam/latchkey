@@ -28,6 +28,8 @@ jobs:
       - name: Unit tests
         run: |
           npm test
+      - name: Wrangler dry run (Workers Builds only builds main)
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/dry
       - name: Smoke test in Chrome
         run: |
           npm install --no-save --no-package-lock --ignore-scripts --omit=dev playwright-core@1.65
