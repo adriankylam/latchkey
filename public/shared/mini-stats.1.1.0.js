@@ -6,17 +6,16 @@
  * Load it on every page of an app that wants analytics, after mini.X.Y.Z.js:
  *   <script src="shared/mini-stats.1.1.0.js" defer></script>
  * and allow https://adrianlam.com in the page's connect-src (if it has a CSP).
- *
- * Apps where people type secrets (Latchkey, Truffle) add data-paths="only":
- *   <script src="shared/mini-stats.1.1.0.js" data-paths="only" defer></script>
- * Then only the page path is ever sent: never the #fragment (which can hold
- * a paste key or CyberChef input) and no events. New in 1.1.0.
+ * Never load it in an app where people type secrets (Latchkey, Truffle).
  *
  * What it sends, to https://adrianlam.com/a/e (the adrianlam.com Worker,
  * which writes to Cloudflare Workers Analytics Engine):
  *   - the host and path, plus the #/route for apps that route by hash, with
- *     ids and dates collapsed (#/edit/k3j9x0a1b2 -> #/edit/:id). Never the
- *     query string.
+ *     ids, dates and link keys collapsed (#/edit/k3j9x0a1b2 -> #/edit/:id,
+ *     Park's #BOARD.KEY -> #:id). Never the query string.
+ *
+ * 1.1.0: also collapses random tokens of 16+ characters (base64url ids and
+ * share keys that contain - or _), so a share link's secret is never sent.
  *   - the referring site's host name, only when it is another site,
  *   - a screen size class (phone, tablet or desktop),
  *   - for events: a short name and label the app chooses.
@@ -43,8 +42,6 @@
   var loc = location;
   var lastPath = null;
   var firstView = true;
-  var me = document.currentScript;
-  var pathsOnly = !!(me && me.getAttribute("data-paths") === "only");
 
   var off =
     nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.msDoNotTrack === "1" ||
@@ -58,6 +55,8 @@
   function cleanSegment(s) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return ":date";
     if (s.length > 32) return ":id";
+    // Random link ids and keys (base64url, 16+ chars, with a digit or a capital).
+    if (s.length >= 16 && /^[\w.-]+$/.test(s) && /[\dA-Z]/.test(s)) return ":id";
     if (/^[a-z0-9]{8,}$/i.test(s) && /\d/.test(s) && /[a-z]/i.test(s)) return ":id";
     if (/^\d{5,}$/.test(s)) return ":id";
     return s;
@@ -66,7 +65,6 @@
   function currentPath() {
     var path = loc.pathname.replace(/\/index\.html$/, "/");
     var hash = "";
-    if (pathsOnly) return path.split("/").map(cleanSegment).join("/").slice(0, 200);
     try { hash = decodeURIComponent(loc.hash.slice(1)); } catch (e) { hash = ""; }
     // Only route-like hashes (#/lesson/3, #survival, #2026-12-01), not text.
     if (hash && /^[\w\/.:-]{1,80}$/.test(hash)) {
@@ -109,7 +107,6 @@
   }
 
   function event(name, label) {
-    if (pathsOnly) return;
     name = String(name || "");
     if (!/^[a-z0-9_]{1,32}$/.test(name)) return;
     send({ t: "event", n: name, l: label == null ? "" : String(label).slice(0, 64) });

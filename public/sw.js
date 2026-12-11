@@ -16,7 +16,7 @@ const VERSION = 'latchkey-1.3.1';
 const PW = 'passwords/assets/2.3.1/';
 const FILES = [
   'passwords/', '2fa/', 'paste/', 'manifest.webmanifest', 'favicon.ico',
-  'shared/mini.1.2.0.js', 'shared/mini-stats.1.1.0.js',
+  'shared/mini.1.2.0.js', 'shared/mini-stats.1.2.0.js',
   'common/latchkey.1.3.0.css', 'common/latchkey.1.2.0.js',
   'icons/icon.v4.svg', 'icons/favicon.v4.ico', 'icons/apple-touch-icon.v4.png', 'icons/icon-192.v4.png', 'icons/icon-512.v4.png', 'icons/maskable-512.v4.png',
   PW + 'style.css', PW + 'load-check.js', PW + 'app.js', PW + 'random.js', PW + 'password-gen.js', PW + 'passphrase.js',
