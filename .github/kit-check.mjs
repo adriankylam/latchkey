@@ -21,14 +21,14 @@
 //   package-scripts  package.json has "test" and "dev" scripts
 //   ci-dry-run       a workflow runs "wrangler deploy --dry-run"
 //
-// While STRICT is false, problems are printed as warnings and the check passes; the
-// template flips it once every app is clean, so nothing drifts afterwards.
+// STRICT is on: any problem fails CI. (Set it to false only to roll out a new rule,
+// so apps get a warning first.)
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const STRICT = false;
+export const STRICT = true;
 export const COMPAT_DATE = '2026-12-09';
 
 export function kitCheck(app = '.') {
