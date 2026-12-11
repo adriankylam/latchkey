@@ -15,7 +15,7 @@ They are separate pages so each keeps its own Content Security Policy: the 2FA p
 - **Passwords**: passwords, EFF passphrases (with a Diceware mode), templates and bulk generation; a zxcvbn-style strength estimate with crack times; policy checks (NIST SP 800-63B-4, PCI DSS 4.0 or your own); and a Have I Been Pwned breach check that sends only the first 5 characters of the SHA-1 hash, with padding.
 - **2FA**: live TOTP and HOTP codes from a secret or `otpauth://` link, QR scanning from an image, paste or camera, link and QR creation, and a self-test against every RFC 4226 and RFC 6238 test vector.
 - **Paste**: an encrypted pastebin in the style of PrivateBin. The browser encrypts the text (AES-256-GCM, a new random 256-bit key per paste) and the key goes in the link after the `#`, which browsers never send, so the server only stores ciphertext. Optional password (PBKDF2-SHA-256, 600,000 rounds, mixed with the link key), expiry from 5 minutes to 30 days, burn after reading (asks before opening, so link previews can't use up the read), a delete button for the sender, up to 512 KB of text. Trusted Types are enforced and decrypted text is only ever set as text.
-- **Privacy**: nothing you type is stored, only settings. No cookies, analytics or third-party scripts, styles or fonts. Pages send `Cache-Control: no-transform` so Cloudflare doesn't add its analytics beacon.
+- **Privacy**: nothing you type is stored, only settings. No cookies, analytics or third-party scripts, styles or fonts. Cloudflare's own Web Analytics is off for the account, so no beacon is added.
 
 Add `?solo` to show just the tool, with no bar, brand or switch. Add a tab to show only that tab: `/passwords/?solo#generate`, `#check`, `/2fa/?solo#code`, `#scan`, `#create`, `#test`.
 
