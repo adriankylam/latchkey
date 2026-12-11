@@ -12,7 +12,7 @@ export default async function (page, { name, colorScheme, pagePath, fail }) {
   else if (!(await icon.evaluate((img) => img.complete && img.naturalWidth > 0))) fail('the Latchkey icon did not load');
   if (!(await page.locator('.lk-brand a').evaluate((a) => a.href.endsWith('/passwords/')))) fail('the Latchkey icon + name should link to the Latchkey home page');
   const apps = await page.locator('.mini-apps > summary').boundingBox();
-  if (!apps || Math.round(apps.y) !== 4 || Math.round(page.viewportSize().width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
+  if (!apps || Math.round(apps.y) !== 14 || Math.round(page.viewportSize().width - apps.x - apps.width) !== 8) fail(`app switcher is not in the top-right corner (${JSON.stringify(apps)})`);
   if (name !== 'desktop' || colorScheme !== 'light') return;
   const origin = new URL(page.url()).origin;
   const foreign = [];

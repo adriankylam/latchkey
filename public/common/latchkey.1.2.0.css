@@ -1,0 +1,61 @@
+/* Latchkey 1.2.0: the header both pages share (icon + name, the section tabs
+   and the Passwords / 2FA switch), so moving between them doesn't shift
+   anything. Loaded after each page's own stylesheet. Colours come from the
+   shared stylesheet (adrianlam.com/shared/1/mini.css). */
+
+/* The header follows the standard every app shares (.mini-head in the shared
+   stylesheet): a full-width band with a line under it and a 56px first row
+   with the icon centred, so the app switcher lines up with the icon without
+   setting --app-icon-mid. The contents stay in the pages' 720px column,
+   centred with padding so the line spans the window. */
+.top, .topbar {
+  max-width: none; margin: 0;
+  padding: env(safe-area-inset-top, 0px) max(20px, calc((100% - 720px) / 2)) 0;
+  align-items: center;
+}
+/* The same section tabs on both pages (2FA's were a little bigger). */
+.top .tabs, .topbar .tabs { padding: 3px; }
+.top .tabs button, .topbar .tabs button { padding: 6px 16px; font-size: 14px; }
+
+.lk-brand { margin: 0; }
+.lk-brand a { color: var(--mini-text); }
+
+.lk-switch {
+  justify-self: end; display: inline-flex; gap: 2px; padding: 3px;
+  border: 1px solid var(--mini-line); border-radius: 10px; background: var(--mini-surface);
+}
+.lk-switch a {
+  padding: 5px 12px; border-radius: 7px; font: 600 13px/1.4 var(--mini-font);
+  color: var(--mini-muted); text-decoration: none; white-space: nowrap;
+}
+.lk-switch a:hover { color: var(--mini-text); background: var(--mini-bg); }
+.lk-switch a[aria-current="page"] { color: var(--mini-text); background: var(--mini-bg); box-shadow: inset 0 0 0 1px var(--mini-line); }
+.lk-switch a:focus-visible, .lk-brand a:focus-visible { outline: 2px solid var(--mini-accent); outline-offset: 2px; }
+
+/* No site bar: the app switcher sits over the top-right corner, so the
+   switch keeps clear of it once the screen is too narrow for it to fit beside. */
+@media (max-width: 830px) {
+  .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
+}
+
+/* Phones: the icon alone (.mini-brand--compact) and the switch on the first
+   row, clear of the app switcher in the top-right corner; the tabs wrap to a
+   second row. */
+@media (max-width: 640px) {
+  .top, .topbar {
+    padding: env(safe-area-inset-top, 0px) calc(12px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px));
+    row-gap: 0;
+  }
+  .lk-switch { margin-right: calc(40px + env(safe-area-inset-right)); }
+  .lk-switch a { padding: 6px 12px; }
+  .top .tabs button, .topbar .tabs button { padding: 6px; }
+}
+
+/* ?solo: just the tool (see latchkey.*.js). */
+.lk-solo .mini-bar, .lk-solo .mini-apps, .lk-solo .lk-brand, .lk-solo .lk-switch { display: none; }
+.lk-solo .top, .lk-solo .topbar { grid-template-columns: 1fr; justify-items: center; padding-top: 12px; padding-bottom: 8px; border-bottom: 0; }
+.lk-solo .tabs { grid-column: 1; grid-row: 1; }
+.lk-solo-tab .top, .lk-solo-tab .topbar { display: none; }
+.lk-solo-tab main { padding-top: 16px; }
+.lk-solo-tab .privacy-note { margin-top: 16px; }
+@media (max-width: 640px) { .lk-solo .tabs { justify-self: stretch; } }
