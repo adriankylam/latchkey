@@ -6,6 +6,7 @@
   // it in both places together.
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "latchkey",
+  "observability": { "enabled": true }, // Workers Logs (free tier): lets you investigate misuse
   "main": "src/worker.js",
   "compatibility_date": "2026-12-09",
   // Serve only on the custom domain: no *.workers.dev address or preview URLs.
