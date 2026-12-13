@@ -14,7 +14,7 @@
   <link rel="icon" href="../icons/icon.v7.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.v7.png">
   <link rel="stylesheet" href="https://adrianlam.com/shared/1/mini.css">
-  <script src="../shared/mini.1.4.0.js" data-legacy-key="passcheck:settings"></script>
+  <script src="../shared/mini.1.5.0.js" data-legacy-key="passcheck:settings"></script>
   <!-- Page views only: data-paths="only" never sends the #fragment (paste keys) or anything typed. -->
   <script src="../shared/mini-stats.1.2.0.js" data-paths="only" defer></script>
   <link rel="stylesheet" href="assets/2.4.0/style.css">
@@ -355,7 +355,7 @@
           <li><strong>Only 5 characters of a hash leave.</strong> The breach check hashes the password with SHA-1 locally and sends just the first 5 characters of that hash to Have I Been Pwned. It gets back hundreds of possible matches (plus fake padding entries) and compares them here. Open “What was sent?” on the Check tab to see the exact request.</li>
           <li><strong>Nothing else is contacted.</strong> A strict Content Security Policy blocks every other connection, including analytics, fonts and CDNs. No cookies are set.</li>
           <li><strong>Breach watch stays here too.</strong> A password export is read in this page and never uploaded. Each password is hashed at once and checked the same 5-character way; sites are matched against Have I Been Pwned’s public list of breached sites, downloaded whole from this site, so no site name is looked up.</li>
-          <li><strong>Nothing is saved.</strong> Only your settings (theme, generator options, policy choice) are stored in this browser, plus the watched site names if you turn that on. Passwords, usernames, personal words and results never are.</li>
+          <li><strong>Nothing is saved.</strong> Only your settings (generator options, policy choice) are stored in this browser, plus the watched site names if you turn that on. Passwords, usernames, personal words and results never are.</li>
         </ul>
       </div>
 
