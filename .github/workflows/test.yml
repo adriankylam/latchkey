@@ -48,7 +48,9 @@ jobs:
         run: |
           npm test
       - name: Wrangler dry run (Workers Builds only builds main)
-        run: npx --yes --prefer-offline wrangler@4 deploy --dry-run --outdir /tmp/dry
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          npx wrangler deploy --dry-run --outdir /tmp/dry
       - name: Smoke test in Chrome
         run: |
           npm install --prefer-offline --no-save --no-package-lock --ignore-scripts --omit=dev playwright-core@1.65

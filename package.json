@@ -9,6 +9,6 @@
     "check": "node .github/mini-style-check.mjs && npx wrangler deploy --dry-run --outdir /tmp/latchkey-dry"
   },
   "devDependencies": {
-    "wrangler": "^4.45.0"
+    "wrangler": "4.176.0"
   }
 }

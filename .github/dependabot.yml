@@ -16,11 +16,11 @@ updates:
         update-types: [minor, patch]
       major:
         update-types: [major]
+  # npm packages, wrangler (the tool that deploys) included. Monthly, because every update deploys.
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "06:00"
       timezone: Australia/Melbourne
     groups:
